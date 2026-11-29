@@ -1,0 +1,73 @@
+# build output
+build/
+*.node
+*.o
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.so
+*.dylib
+*.dll
+*.tgz
+
+# packaging
+node_modules/
+npm-debug.log*
+yarn-error.log
+pnpm-debug.log*
+package-lock.json.bak
+
+# working files
+scratch_*.py
+scratch_*.js
+scratch_*.ps1
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+AGENTS.md
+
+# logs
+*.log
+*.err
+*.out
+
+# generated coverage and tool caches
+coverage/
+.nyc_output/
+.eslintcache
+*.tsbuildinfo
+
+# raw collection downloads and machine-specific inventory
+curation/raw/
+data/download_targets.tsv
+data/ingest_list.txt
+data/local_files.tsv
+data/local_paths.txt
+data/scan.md
+data/tofetch/
+
+# legacy frontend deployment, replaced by deploy/server/
+deploy/README.md
+deploy/apply-nginx.sh
+deploy/apply-wasm-mime.sh
+deploy/remove-legacy.sh
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local configuration
+.env
+.env.*
+!.env.example

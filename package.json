@@ -1,0 +1,79 @@
+{
+  "name": "zcurvejs",
+  "version": "0.0.1",
+  "description": "Z-curve of DNA sequences: component series, Z-island detection and parameters, with the hot loops in C++",
+  "keywords": [
+    "z-curve",
+    "genome",
+    "bioinformatics",
+    "dna",
+    "nucleotide",
+    "gc-content",
+    "gene-finding",
+    "zisland",
+    "ori-finder",
+    "local-server",
+    "visualization"
+  ],
+  "license": "MIT",
+  "author": "Zetong Zhang <zhangzetong@tju.edu.cn>",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "LICENSE",
+    "index.js",
+    "index.d.ts",
+    "build.js",
+    "src/",
+    "include/",
+    "build/Release/zcurvejs.node",
+    "docs/guide/",
+    "docs/architecture.md",
+    "docs/deployment.md",
+    "docs/development.md",
+    "README.md",
+    "CHANGELOG.md",
+    "bin/",
+    "server/",
+    "web/",
+    "test/",
+    "examples/",
+    "bench/",
+    "build-wasm.js"
+  ],
+  "scripts": {
+    "install": "node build.js",
+    "build": "node build.js",
+    "rebuild": "node build.js --clean",
+    "test": "node --test",
+    "bench": "node bench/bench.js",
+    "start": "node bin/zcurvejs.js",
+    "serve": "node bin/zcurvejs.js --no-open",
+    "build:wasm": "node build-wasm.js",
+    "rebuild:wasm": "node build-wasm.js --clean",
+    "docs": "node build/make-docs.js",
+    "deploy": "node deploy.js",
+    "dev": "node --watch bin/zcurvejs.js --reload"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32",
+    "linux",
+    "darwin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zetong-zhang/zcurvejs"
+  },
+  "bin": {
+    "zcurvejs": "bin/zcurvejs.js"
+  }
+}

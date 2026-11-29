@@ -1,0 +1,66 @@
+name: tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ["18", "20", "22", "24"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # The addon is built by the project's own script, which needs nothing but a
+      # C++17 compiler and the Node headers.  They are fetched once here, so the
+      # build does not depend on node-gyp being able to download them itself.
+      - name: Fetch the Node headers
+        run: npx --yes node-gyp install
+
+      - name: Build the addon
+        run: node build.js
+
+      - name: Run the tests
+        run: npm test
+
+  # The same core, compiled to WebAssembly, has to agree with the addon value for
+  # value.  test/wasm.test.js skips when the module is missing, so this job is
+  # what actually keeps that path honest.
+  wasm:
+    name: wasm core (ubuntu)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+          actions-cache-folder: emsdk-cache
+
+      - name: Fetch the Node headers
+        run: npx --yes node-gyp install
+
+      - name: Build the addon
+        run: node build.js
+
+      - name: Build the WebAssembly core
+        run: node build-wasm.js
+
+      - name: Compare it with the addon
+        run: node --test test/wasm.test.js

@@ -1,0 +1,26 @@
+[Unit]
+Description=ZCURVEDB Z-curve database server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tubic
+Group=tubic
+WorkingDirectory=/srv/www/webserver/zcurvedb/app
+EnvironmentFile=/srv/www/webserver/zcurvedb/config.env
+ExecStart=/usr/bin/node /srv/www/webserver/zcurvedb/app/bin/zcurvejs.js --no-open --host 127.0.0.1 --port 6816 --base-path /zcurve --database-url local
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+UMask=0002
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/www/webserver/zcurvedb
+StandardOutput=append:/srv/www/webserver/zcurvedb/logs/stdout.log
+StandardError=append:/srv/www/webserver/zcurvedb/logs/stderr.log
+
+[Install]
+WantedBy=multi-user.target

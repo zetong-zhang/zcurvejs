@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="ZCURVEDB is a database of Z-curves for cellular genomes, plasmids, organelles, and viruses, supporting compositional analysis and genome comparison."
+    />
+    <meta
+      name="robots"
+      content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
+    />
+    <meta name="bingbot" content="index,follow" />
+    <meta name="googlebot" content="index,follow" />
+    <meta name="baiduspider" content="index,follow" />
+    <meta name="yandexbot" content="index,follow" />
+    <meta name="sogou web spider" content="index,follow" />
+    <meta name="360spider" content="index,follow" />
+    <meta name="yisouspider" content="index,follow" />
+    <meta name="petalbot" content="index,follow" />
+    <meta name="bytespider" content="index,follow" />
+    <meta name="naverbot" content="index,follow" />
+    <meta name="yeti" content="index,follow" />
+    <meta name="applebot" content="index,follow" />
+    <meta name="duckduckbot" content="index,follow" />
+    <meta name="slurp" content="index,follow" />
+    <meta name="msnbot" content="index,follow" />
+    <link rel="canonical" href="https://tubic.tju.edu.cn/zcurve/" />
+    <link
+      rel="sitemap"
+      type="application/xml"
+      href="https://tubic.tju.edu.cn/zcurve/sitemap.xml"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ZCURVEDB" />
+    <meta property="og:title" content="ZCURVEDB | Z-curve genome database" />
+    <meta
+      property="og:description"
+      content="A database of Z-curves for cellular genomes, plasmids, organelles, and viruses."
+    />
+    <meta property="og:url" content="https://tubic.tju.edu.cn/zcurve/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="ZCURVEDB | Z-curve genome database" />
+    <meta
+      name="twitter:description"
+      content="A database of Z-curves for cellular genomes, plasmids, organelles, and viruses."
+    />
+    <title>ZCURVEDB | Z-curve genome database</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "ZCURVEDB",
+        "alternateName": "Z-curve genome database",
+        "url": "https://tubic.tju.edu.cn/zcurve/",
+        "description": "A database of Z-curves for cellular genomes, plasmids, organelles, and viruses."
+      }
+    </script>
+    <link rel="shortcut icon" href="favicon.ico" />
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="database.css" />
+  </head>
+  <body>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-bar">
+        <a class="sidebar-brand" href="#home">ZCURVEDB</a>
+        <button class="sidebar-toggle" id="sidebar-toggle" type="button"
+                aria-controls="sidebar-nav" aria-expanded="false" aria-label="Open the menu">
+          <svg class="icon-open" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 3.2h12v1.7H2V3.2Zm0 4h12v1.7H2V7.2Zm0 4h12v1.7H2v-1.7Z"/></svg>
+          <svg class="icon-close" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.4 2.3 8 6.9l4.6-4.6 1.1 1.1L9.1 8l4.6 4.6-1.1 1.1L8 9.1l-4.6 4.6-1.1-1.1L6.9 8 2.3 3.4l1.1-1.1Z"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-body" id="sidebar-nav">
+      <a class="sidebar-home" href="https://tubic.tju.edu.cn/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1 1 7.2h2V15h4v-4h2v4h4V7.2h2L8 1Z"/></svg>
+        <span>tubic.tju.edu.cn</span>
+      </a>
+
+      <a class="logo" href="#home">
+        <img src="logo.svg" alt="ZCURVEDB" />
+      </a>
+
+      <div class="logo-title">
+        <h2><a href="#home">ZCURVEDB</a></h2>
+        <p id="sidebar-version">Version —</p>
+      </div>
+
+      <div class="group-title">Database</div>
+      <nav class="menu">
+        <a class="menu-item" href="#database" data-view="database">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1c3.3 0 6 1 6 2.2v9.6C14 14 11.3 15 8 15s-6-1-6-2.2V3.2C2 2 4.7 1 8 1Zm0 1.4c2.6 0 4.5.6 4.5 1.3S10.6 5 8 5 3.5 4.4 3.5 3.7 5.4 2.4 8 2.4Zm4.5 4c-1 .6-2.7.9-4.5.9s-3.5-.3-4.5-.9v2.3c0 .7 1.9 1.3 4.5 1.3s4.5-.6 4.5-1.3V6.4Zm0 4c-1 .6-2.7.9-4.5.9s-3.5-.3-4.5-.9v2.4c0 .7 1.9 1.3 4.5 1.3s4.5-.6 4.5-1.3V10.4Z"/></svg>
+          <span>Z-curve Database</span>
+        </a>
+      </nav>
+
+      <div class="group-title">Tools</div>
+      <nav class="menu">
+        <a class="menu-item" href="#plotter" data-view="plotter">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 15V1h1.5v12.5H15V15H1Zm3.2-3.1 3.1-4 2.6 2.2 3.6-5 .9.8-4.3 6-2.6-2.3-2.4 3.1-.9-.8Z"/></svg>
+          <span>Z-curve Plotter</span>
+        </a>
+        <a class="menu-item" href="#plotter3d" data-view="plotter3d">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1 1.5 4.4v7.2L8 15l6.5-3.4V4.4L8 1Zm0 1.7 4.8 2.5-4.8 2.5-4.8-2.5L8 2.7ZM3 5.6l4.2 2.2v5.3L3 10.8V5.6Zm5.8 7.5V7.8L13 5.6v5.2l-4.2 2.3Z"/></svg>
+          <span>Z-curve Plotter (3D)</span>
+        </a>
+        <a class="menu-item" href="#encoder" data-view="encoder">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 3h12v2H2V3Zm0 4h12v2H2V7Zm0 4h12v2H2v-2Zm3 0h2v2H5v-2Z"/></svg>
+          <span>Z-curve Encoder</span>
+        </a>
+      </nav>
+
+      <div class="group-title">Gene-finding</div>
+      <nav class="menu">
+        <a class="menu-item" href="https://tubic.tju.edu.cn/Zcurve_B" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="1.4" d="M3 6.1h7.2a2.4 2.4 0 0 1 0 4.8H3a2.4 2.4 0 0 1 0-4.8Z"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" d="M12.6 2.6c1.5.5 2.1 1.7 1.6 3.1"/>
+          </svg>
+          <span>ZCURVE_B</span>
+        </a>
+        <a class="menu-item" href="https://tubic.tju.edu.cn/Zcurve_V" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.4a5.2 5.2 0 0 0-1.9 10 1 1 0 0 0 .3.1v1.9l-1.4 1.1 1.4.6 1-.9 1 .9 1.4-.6-1.4-1.1v-1.9a1 1 0 0 0 .3-.1 5.2 5.2 0 0 0-1.9-10Zm0 1.7a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm-1 2.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm2.4.9a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Z"/></svg>
+          <span>ZCURVE_V</span>
+        </a>
+        <a class="menu-item" href="https://tubic.tju.edu.cn/sars" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 4.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0 1.6a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM7.2 1h1.6v2.2H7.2V1Zm0 11.8h1.6V15H7.2v-2.2ZM1 7.2h2.2v1.6H1V7.2Zm11.8 0H15v1.6h-2.2V7.2ZM2.6 3.6l1.5-1.5L5.6 3.7 4.1 5.2 2.6 3.6Zm7.8 7.8 1.5-1.5 1.5 1.6-1.5 1.5-1.5-1.6ZM13.4 2.6l-1.5 1.5 1.5 1.5 1.5-1.5-1.5-1.5ZM4.1 10.8 5.6 12.3l-1.5 1.5-1.5-1.5 1.5-1.5Z"/></svg>
+          <span>ZCURVE_CoV</span>
+        </a>
+        <a class="menu-item" href="https://tubic.tju.edu.cn/Zcurve_Y" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M9.6 2.2a4.2 4.2 0 0 1 0 8.4 4.2 4.2 0 0 1-3.9-2.6 2.6 2.6 0 1 0 0 5h6.5V14H5.7a3.9 3.9 0 0 1 0-7.8c.4 0 .8 0 1.1.1a4.2 4.2 0 0 1 2.8-4.1Zm.1 1.7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>
+          <span>ZCURVE_Y</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-misc">
+        <nav class="menu">
+          <a class="menu-item" href="#docs" data-view="docs">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5A1.5 1.5 0 0 1 3.5 1H14v13H3.5A1.5 1.5 0 0 0 2 15.5v-13Zm2 .5v9h9V3H4Z"/></svg>
+            <span>Documentation</span>
+          </a>
+        </nav>
+      </div>
+
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="home-paper" id="home-paper" aria-hidden="true"></div>
+      <!-- --------------------------------------------------------------- home -->
+      <section class="panel home" id="view-home" data-view="home">
+        <header class="home-hero">
+          <h1 class="home-welcome">Welcome to ZCURVEDB</h1>
+          <p class="home-subtitle">
+            Comprehensive bioinformatics database for the Z-curve theory
+          </p>
+          <div class="home-chips">
+            <a class="chip" href="#database"># Database</a>
+            <a class="chip" href="#plotter"># Tools</a>
+            <a class="chip" href="https://www.npmjs.com/package/zcurvejs"
+               target="_blank" rel="noopener"># Software</a>
+            <a class="chip" href="#docs"># Documentation</a>
+            <a class="chip" href="https://tubic.tju.edu.cn/home" target="_blank" rel="noopener"># TUBIC</a>
+          </div>
+        </header>
+
+        <div class="home-panel">
+          <h2 class="home-panel-title">About the ZCURVEDB</h2>
+          <p class="home-text">
+            ZCURVEDB is a database of Z-curves: visualizations of cellular genomes, plasmids,
+            organelles, and viruses across Bacteria, Archaea and Eukaryota, read through the
+            mathematical framework of the Z-curve theory. It lets researchers extract DNA/RNA
+            compositional features, recognize functional genomic elements, and compare the
+            difference between closely related genomes through the trajectory of their curves.
+          </p>
+        </div>
+
+        <div class="home-grid">
+          <article class="home-card" id="home-database">
+            <h3><a href="#database">Z-curve Database</a></h3>
+            <p>
+              Browse Z-curve visualisations of cellular genomes, viruses, plasmids and organelle
+              genomes, with annotations and sequence downloads.
+            </p>
+            <div class="home-db-hero">
+              <img class="home-gif" src="img/home/zcurve-rotation.gif"
+                   alt="A Z-curve rotating in three dimensions" />
+              <div class="home-stats" id="home-stats">
+                <div class="home-stat">
+                  <span class="home-stat-value" data-count="131716">0</span>
+                  <span class="home-stat-label">Sequence records</span>
+                </div>
+                <div class="home-stat">
+                  <span class="home-stat-value" data-count="169481">0</span>
+                  <span class="home-stat-label">Sequence units</span>
+                </div>
+                <div class="home-stat">
+                  <span class="home-stat-value" data-count="77879175">0</span>
+                  <span class="home-stat-label">Annotated features</span>
+                </div>
+              </div>
+            </div>
+            <p class="home-note">
+              Example figure. Geometric comparison of <i>Escherichia coli</i> K-12 and O157.
+            </p>
+          </article>
+
+          <article class="home-card" id="home-plotter">
+            <h3><a href="#plotter">Z-curve Plotter</a></h3>
+            <p>
+              Visualize the genome sequence using the Z-curve method, and discover the
+              relationship between geometric features and physiological functions such as
+              replication origins.
+            </p>
+            <figure class="home-figure">
+              <img src="img/home/plotter-example.svg" alt="The four Z-curve components of Haloferax volcanii DS2" />
+            </figure>
+            <p class="home-note">
+              Example figure. Z-curve visualization of the replication origin and terminus of
+              <i>Escherichia coli</i>.
+            </p>
+          </article>
+
+          <article class="home-card" id="home-encoder">
+            <h3><a href="#encoder">Z-curve Encoder</a></h3>
+            <p>
+              Turn DNA sequences of any length into equal-length Z-curve parameter vectors,
+              and use them as the input of machine learning and deep learning models.
+            </p>
+            <figure class="home-figure">
+              <img src="img/home/encoder-example.svg" alt="Equal-length Z-curve vectors of fourteen Haloferax volcanii coding genes" />
+            </figure>
+            <p class="home-note">
+              Example figure. Visual recognition of <i>Cupriavidus necator</i> coding genes using
+              Z-curve parameters.
+            </p>
+          </article>
+        </div>
+
+        <div class="home-panel">
+          <h2 class="home-panel-title">Tianjin University BioInformatics Center</h2>
+          <p class="home-text">
+            <strong>TUBIC</strong> is one of the key websites for life sciences of the
+            <strong>Ministry of Education, China</strong>, and a partner of the
+            <strong>China National Center for Bioinformation</strong>. This center offers a
+            number of services based on the bioinformatics software tools developed by members
+            during the past 30 years, including:
+          </p>
+          <ul class="home-list">
+            <li><strong>Ori-Finder System</strong>: replication origin prediction in genomes of
+              Bacteria, Archaea, Yeast and Human genomes;</li>
+            <li><strong>GC Profile</strong>: visualizing and analyzing the variation of
+              GC content in genomic sequences, as well as the CpG islands;</li>
+            <li><strong>ZCURVE System</strong>: <i>ab initio</i> gene-recognition in genomes of
+              Bacteria, Archaea, Yeast and Virus genomes (esp. Coronavirus);</li>
+            <li><strong>Auto-Kla</strong>: a program to quickly and accurately predict Kla sites
+              in gastric cancer cells based on AutoML and Transformers;</li>
+            <li><strong>Nmix</strong>: a HDL model for precise prediction of Nm sites based on
+              multi-feature fusion and ensemble learning;</li>
+            <li><strong>LSA-ac4C</strong>: a procedure combining LSTM and self-attention to
+              accurately predict ac4C (N4-acetylcytidine) sites.</li>
+          </ul>
+          <p class="home-text">Additionally, TUBIC also hosts some online databases, such as:</p>
+          <ul class="home-list">
+            <li><strong>Z-curve Database</strong>: a database of Z-curves of Archaea, Bacteria,
+              Eukaryota, Organelles, Plasmids and Viruses genomes;</li>
+            <li><strong>Database of Essential Genes (DEG)</strong>: a database of essential genes
+              in Bacteria, Archaea and Eukaryota genomes;</li>
+            <li><strong>Database of Origins of Replication (DoriC)</strong>: a database of
+              replication origins in Bacteria and Archaea genomes;</li>
+            <li><strong>Database of Eukaryotic DNA Replication Origins (DeOri)</strong>: a
+              database of replication origins in Eukaryota genomes;</li>
+            <li><strong>Greglist</strong>: a database of listing potential G-quadruplex regulated
+              genes in multiple organisms;</li>
+            <li><strong>G4Bank</strong>: a database listing experimentally observed DNA
+              G-quadruplexes in multiple organisms.</li>
+          </ul>
+          <p class="home-text">
+            Now TUBIC serves as one of the windows to display the achievements of bioinformatics
+            research in China. <a href="https://tubic.org" target="_blank" rel="noopener">TUBIC.ORG</a>
+            is the mirror site of TUBIC.
+          </p>
+        </div>
+
+        <p class="home-footer">@Copyright TUBIC 2026</p>
+      </section>
+
+      <!-- ------------------------------------------------------------ plotter -->
+      <section class="panel" id="view-plotter" data-view="plotter" hidden>
+        <h2 class="panel-title">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 15V1h1.5v12.5H15V15H1Zm3.2-3.1 3.1-4 2.6 2.2 3.6-5 .9.8-4.3 6-2.6-2.3-2.4 3.1-.9-.8Z"/></svg>
+          Z-curve Plotter
+        </h2>
+        <p class="description">
+          Paste a sequence or drop a FASTA or GenBank file, then draw any component and
+          find the islands where the composition skews one way.
+        </p>
+
+        <hr class="divider" />
+
+        <h3 class="section-title">Input</h3>
+        <div class="drop-zone input-drop" id="drop-zone">
+          <input type="file" id="file-input" accept=".fa,.fasta,.fna,.fas,.gb,.gbk,.gbff,.txt,.seq" hidden />
+          <label for="file-input" class="drop-label">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="#6c757d" d="M12 3 6.5 9h3.6v7h3.8V9h3.6L12 3Zm-7 15h14v3H5v-3Z"/></svg>
+            <span class="drop-copy">
+              <strong>Drag &amp; drop a file, or click to choose</strong>
+              <span>FASTA, GenBank flat file or plain text · up to 50 Mbase · GenBank features are drawn under the curve</span>
+            </span>
+          </label>
+        </div>
+
+        <textarea id="sequence" class="sequence" spellcheck="false"
+          placeholder=">Or paste a sequence here, with or without a FASTA header"></textarea>
+
+        <div class="row">
+          <button class="button button-primary" id="load">Load sequence</button>
+          <button class="button button-green" id="example">Example genome</button>
+          <button class="button button-ghost" id="clean">Clean</button>
+          <span class="status" id="status"></span>
+        </div>
+
+        <section class="genome-card" id="meta" hidden>
+          <header class="genome-head">
+            <div class="genome-title">
+              <h4 id="genome-name">—</h4>
+              <p id="genome-description"></p>
+            </div>
+            <div class="genome-tags">
+              <span class="badge" id="genome-format">—</span>
+              <span class="badge" id="genome-topology" hidden>—</span>
+              <span class="badge" id="genome-molecule" hidden>—</span>
+            </div>
+          </header>
+
+          <section class="genome-stats" id="genome-stats" hidden>
+            <div class="genome-stat">
+              <span class="genome-stat-label">Length</span>
+              <strong class="genome-stat-value" id="genome-stat-length">—</strong>
+            </div>
+            <div class="genome-stat">
+              <span class="genome-stat-label">GC content</span>
+              <strong class="genome-stat-value" id="genome-stat-gc">—</strong>
+            </div>
+            <div class="genome-stat">
+              <span class="genome-stat-label">GC skew</span>
+              <strong class="genome-stat-value" id="genome-stat-gc-skew">—</strong>
+            </div>
+            <div class="genome-stat">
+              <span class="genome-stat-label">AT skew</span>
+              <strong class="genome-stat-value" id="genome-stat-at-skew">—</strong>
+            </div>
+            <div class="genome-stat">
+              <span class="genome-stat-label">V-shape</span>
+              <strong class="plot-vtype-result is-pending" id="plot-vtype">Not assessed</strong>
+            </div>
+            <div class="genome-stat" id="genome-stat-ambiguous-box">
+              <span class="genome-stat-label">Ambiguous</span>
+              <strong class="genome-stat-value" id="genome-stat-ambiguous">—</strong>
+            </div>
+            <div class="genome-stat" id="genome-stat-features-box" hidden>
+              <span class="genome-stat-label">Features</span>
+              <strong class="genome-stat-value" id="genome-stat-features">—</strong>
+            </div>
+            <div class="genome-stat genome-composition">
+              <span class="genome-stat-label">Base composition</span>
+              <div class="base-composition" id="genome-composition" role="img"></div>
+              <span class="base-composition-legend" id="genome-composition-legend"></span>
+            </div>
+          </section>
+
+          <div class="genome-extra" id="genome-extra" hidden>
+            <span id="genome-organism"></span>
+          </div>
+        </section>
+
+        <hr class="divider" />
+
+        <h3 class="section-title" id="tracks-title">Tracks</h3>
+        <p class="hint">
+          All tracks share one plot and base axis. Composition curves use the left Y scale;
+          CDS Skew uses the right. Each track has its own Y flip and island finder.
+        </p>
+        <div class="row">
+          <button class="button button-primary" id="add-track">Add track</button>
+          <button class="button button-green" id="reset-zoom">Reset zoom</button>
+          <div class="rotation-control">
+            <select id="rotate-target" aria-label="Rotation target">
+              <option value="origin">Origin</option>
+              <option value="terminus">Terminus</option>
+              <option value="custom">Custom</option>
+            </select>
+            <input id="rotate-position" type="number" min="1" step="1"
+              placeholder="Base" aria-label="Custom rotation base" hidden disabled />
+            <button class="button button-ghost" id="rotate-ori" disabled
+              title="Available after loading a sequence">Rotate</button>
+          </div>
+          <button class="button button-ghost" id="save-figure">Save figure</button>
+          <div class="download-control">
+            <select id="download-kind" aria-label="Download type">
+              <option value="curves">Curve trajectories (CSV)</option>
+              <option value="islands">Island coordinates (CSV)</option>
+              <option value="sequence" id="download-rotated-sequence" disabled>
+                Rotated sequence (FASTA)
+              </option>
+              <option value="annotations" id="download-rotated-annotations" disabled>
+                Rotated annotations (GFF3)
+              </option>
+            </select>
+            <button class="button button-ghost" id="save-results">Download</button>
+          </div>
+          <span class="status" id="view-status"></span>
+        </div>
+        <p class="plot-range-hint">
+          Drag across the plot to select a base range · use the wheel to zoom ·
+          double-click to show the full sequence
+        </p>
+
+        <div class="plot-container plot-tall">
+          <canvas id="plot"></canvas>
+          <div class="plot-empty" id="plot-empty">Load a sequence to draw the curves</div>
+          <div class="plot-tooltip" id="tooltip" hidden></div>
+        </div>
+
+        <div class="plot-legend" id="legend"></div>
+        <p class="legend-help">
+          Click any legend item to show or hide its curve, island region, marker, or base segment.
+        </p>
+
+        <section class="feature-track" id="feature-track" hidden>
+          <header class="feature-head">
+            <span class="feature-title">GenBank features</span>
+            <span class="feature-count" id="feature-count"></span>
+            <span class="feature-hover" id="feature-hover"></span>
+          </header>
+          <canvas id="feature-canvas"></canvas>
+        </section>
+
+        <div id="tracks" class="tracks">
+          <p class="hint" id="tracks-empty">No tracks yet; add one to draw a curve</p>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------ encoder -->
+      <section class="panel" id="view-plotter3d" data-view="plotter3d" hidden>
+        <h2 class="panel-title">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 1 1.5 4.4v7.2L8 15l6.5-3.4V4.4L8 1Zm0 1.7 4.8 2.5-4.8 2.5-4.8-2.5L8 2.7ZM3 5.6l4.2 2.2v5.3L3 10.8V5.6Zm5.8 7.5V7.8L13 5.6v5.2l-4.2 2.3Z"/></svg>
+          Z-curve Plotter (3D)
+        </h2>
+        <p class="description">
+          Plot the Z-curve as a path through space, with X = RY disparity, Y = MK and Z = WS.
+          Several sequences share one plot, so their shapes can be compared.
+        </p>
+
+        <hr class="divider" />
+
+        <h3 class="section-title">Add a sequence</h3>
+        <div class="drop-zone input-drop" id="plot3d-drop">
+          <input type="file" id="plot3d-file"
+                 accept=".fa,.fasta,.fna,.fas,.gb,.gbk,.gbff,.txt,.seq" multiple hidden />
+          <label for="plot3d-file" class="drop-label">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="#6c757d" d="M12 3 6.5 9h3.6v7h3.8V9h3.6L12 3Zm-8 15.5h16V21H4v-2.5Z"/></svg>
+            <span class="drop-copy">
+              <strong>Drag &amp; drop files, or click to choose</strong>
+              <span>FASTA, GenBank or plain text · one record per path · up to 8 sequences</span>
+            </span>
+          </label>
+        </div>
+
+        <textarea id="plot3d-sequence" class="sequence" spellcheck="false"
+          placeholder=">Or paste one or more records here — every FASTA header starts a new path"></textarea>
+
+        <div class="row">
+          <button class="button button-primary" id="plot3d-add">Add to plot</button>
+          <button class="button button-green" id="plot3d-example">Example genomes</button>
+          <button class="button button-ghost" id="plot3d-clear">Clear</button>
+          <label class="checkbox">
+            <input type="checkbox" id="plot3d-smooth" checked />
+            <span>Gaussian smoothing</span>
+          </label>
+          <label class="plot3d-sigma-field">
+            <span>σ (%)</span>
+            <input type="number" id="plot3d-sigma" min="0.1" max="10" step="0.1"
+              value="1" />
+          </label>
+          <button class="button button-ghost" id="plot3d-save">Save figure</button>
+          <span class="status" id="plot3d-status"></span>
+        </div>
+
+        <div class="plot3d-stage">
+          <canvas id="plot3d-canvas"></canvas>
+          <div class="plot3d-tooltip" id="plot3d-tooltip" hidden></div>
+          <p class="plot3d-hint">
+            Hover a curve for details · drag to rotate · wheel to zoom · double-click to reset the
+            view · numbered circles and squares mark pORI and pTER · each axis fills the box on its own
+          </p>
+        </div>
+
+        <ul class="plot3d-legend" id="plot3d-legend"></ul>
+
+        <p class="hint">
+          Each point is the triple after one base: <i>X</i> = RY disparity, <i>Y</i> = MK
+          disparity, <i>Z</i> = WS disparity. A path that returns to the origin has balanced the
+          three quantities over that stretch; the direction it leaves in is the composition the
+          stretch is skewed towards.
+        </p>
+      </section>
+
+      <section class="panel" id="view-encoder" data-view="encoder" hidden>
+        <h2 class="panel-title">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2 3h12v2H2V3Zm0 4h12v2H2V7Zm0 4h12v2H2v-2Zm3 0h2v2H5v-2Z"/></svg>
+          Z-curve Encoder
+        </h2>
+        <p class="description">
+          The encoder turns DNA sequences into equal-length Z-curve vectors for machine
+          learning and deep learning.
+        </p>
+
+        <div class="encoder-intro">
+          <p class="encoder-lead">
+            The values are Z-curve parameters counted over the whole sequence and normalised by
+            <i>L</i>. For a k-mer context <i>w</i>, the final base contributes the Z-curve
+            increment while the preceding <i>k</i>&minus;1 bases select its context column.
+          </p>
+
+          <div class="formula-block">
+            <div class="formula-column">
+              <div class="formula-line">
+                <span class="formula-label">Counts</span>
+                <span class="formula-math"><i>c</i><sub><i>w</i></sub>(<i>b</i>) = #{ <i>i</i> : <i>k</i> &le; <i>i</i> &le; <i>L</i>, <i>s</i><sub><i>i</i>&minus;<i>k</i>+1</sub>&hellip;<i>s</i><sub><i>i</i>&minus;1</sub> = <i>w</i>, <i>s</i><sub><i>i</i></sub> = <i>b</i> }, &nbsp;<i>w</i> &isin; {A, C, G, T}<sup><i>k</i>&minus;1</sup></span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label"><i>x</i><sub><i>w</i></sub></span>
+                <span class="formula-math">= <i>L</i><sup>&minus;1</sup>( <i>c</i><sub><i>w</i></sub>(A) + <i>c</i><sub><i>w</i></sub>(G) &minus; <i>c</i><sub><i>w</i></sub>(C) &minus; <i>c</i><sub><i>w</i></sub>(T) )</span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label"><i>y</i><sub><i>w</i></sub></span>
+                <span class="formula-math">= <i>L</i><sup>&minus;1</sup>( <i>c</i><sub><i>w</i></sub>(A) + <i>c</i><sub><i>w</i></sub>(C) &minus; <i>c</i><sub><i>w</i></sub>(G) &minus; <i>c</i><sub><i>w</i></sub>(T) )</span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label"><i>z</i><sub><i>w</i></sub></span>
+                <span class="formula-math">= <i>L</i><sup>&minus;1</sup>( <i>c</i><sub><i>w</i></sub>(A) + <i>c</i><sub><i>w</i></sub>(T) &minus; <i>c</i><sub><i>w</i></sub>(G) &minus; <i>c</i><sub><i>w</i></sub>(C) )</span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label">Layer</span>
+                <span class="formula-math"><i>V</i><sub><i>k</i></sub> = ( <i>x</i><sub><i>w</i></sub>, <i>y</i><sub><i>w</i></sub>, <i>z</i><sub><i>w</i></sub> )<sub><i>w</i></sub> &nbsp;<span class="formula-note">(3&middot;4<sup><i>k</i>&minus;1</sup> values)</span></span>
+              </div>
+            </div>
+
+            <div class="formula-column">
+              <div class="formula-line">
+                <span class="formula-label"><i>V</i><sub><i>k</i></sub><sup>(<i>p</i>)</sup></span>
+                <span class="formula-math"><i>p</i> = 0, 1, 2; retain k-mers whose first-base zero-based index <i>j</i><sub>0</sub> &equiv; <i>p</i> (mod 3), then divide by <i>L</i>/3 &nbsp;<span class="formula-note">(9&middot;4<sup><i>k</i>&minus;1</sup> values)</span></span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label">Matrix</span>
+                <span class="formula-math"><i>V</i> = ( <i>V</i><sub>1</sub> &#8741; &hellip; &#8741; <i>V</i><sub><i>m</i></sub> )</span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label">Standard</span>
+                <span class="formula-math"><i>x</i><sub><i>j</i></sub> &larr; (<i>x</i><sub><i>j</i></sub> &minus; <i>&mu;</i><sub><i>j</i></sub>) / <i>&sigma;</i><sub><i>j</i></sub></span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label">MinMax</span>
+                <span class="formula-math"><i>x</i><sub><i>j</i></sub> &larr; (<i>x</i><sub><i>j</i></sub> &minus; min<sub><i>j</i></sub>) / (max<sub><i>j</i></sub> &minus; min<sub><i>j</i></sub>)</span>
+              </div>
+              <div class="formula-line">
+                <span class="formula-label">Constant</span>
+                <span class="formula-math"><i>&sigma;</i><sub><i>j</i></sub> = 0 or max<sub><i>j</i></sub> = min<sub><i>j</i></sub> &rArr; 0</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="encoder-lead">
+            Layers concatenate left to right, so one matrix can mix single-base and longer
+            nucleotide contexts. When phases are enabled, the first base of each k-mer is
+            assigned to position 0, 1 or 2 modulo three, which represents codon position for
+            in-frame coding sequences.
+          </p>
+
+          <p class="encoder-lead">
+            The unphased layers <i>k</i> = 2, 3 and 4 contain 12, 48 and 192 parameters,
+            respectively, for a combined 252-dimensional representation. This is the parameter
+            family used by origin-prediction models such as
+            <a class="encoder-reference" href="https://doi.org/10.1093/bib/bbad432" target="_blank" rel="noopener">Ori-FinderH</a>
+            for human origins and
+            <a class="encoder-reference" href="https://doi.org/10.1093/bib/bbaa182" target="_blank" rel="noopener">Ori-Finder 3</a>
+            for the budding yeast genome.
+          </p>
+        </div>
+
+        <hr class="divider" />
+
+        <h3 class="section-title">Input</h3>
+        <div class="drop-zone input-drop" id="encoder-drop">
+          <input type="file" id="encoder-file" accept=".fa,.fasta,.fna,.fas,.gb,.gbk,.gbff,.txt,.seq" multiple hidden />
+          <label for="encoder-file" class="drop-label">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="#6c757d" d="M12 3 6.5 9h3.6v7h3.8V9h3.6L12 3Zm-7 15h14v3H5v-3Z"/></svg>
+            <span class="drop-copy">
+              <strong>Drag &amp; drop one or more files, or click to choose</strong>
+              <span>Every FASTA record becomes one row · up to 2,000 sequences</span>
+            </span>
+          </label>
+        </div>
+
+        <textarea id="encoder-sequence" class="sequence" spellcheck="false"
+          placeholder=">Sequence 1&#10;ACGTACGT...&#10;>Sequence 2&#10;GGGGCCCC..."></textarea>
+
+        <div class="row">
+          <button class="button button-primary" id="encoder-load">Load sequences</button>
+          <button class="button button-green" id="encoder-example">Load example</button>
+          <button class="button button-ghost" id="encoder-clean">Clean</button>
+          <span class="status" id="encoder-status"></span>
+        </div>
+
+        <hr class="divider" />
+
+        <h3 class="section-title">Parameters</h3>
+        <div class="row">
+          <label class="field">
+            <span>Scaling</span>
+            <select id="encoder-scale">
+              <option value="none">None · raw parameters</option>
+              <option value="standard">Standard scaler · (x − μ) / σ</option>
+              <option value="minmax">MinMax scaler · (x − min) / (max − min)</option>
+            </select>
+          </label>
+          <button class="button button-primary" id="encoder-run">Encode</button>
+          <button class="button button-green" id="encoder-download" disabled>Download CSV</button>
+        </div>
+
+        <div class="layers" id="encoder-layers"></div>
+        <div class="row">
+          <button class="button button-ghost" id="encoder-add-layer">+ Add layer</button>
+          <span class="hint" id="encoder-layer-note"></span>
+        </div>
+
+        <p class="hint" id="encoder-hint">
+          A layer is one encoding: a k-mer length, optionally with phases. Layers
+          concatenate left to right, and scaling applies per column across sequences, so
+          parameters stay comparable between rows.
+        </p>
+
+        <div class="layer-summary" id="encoder-layer-summary"></div>
+
+        <div class="stats" id="encoder-stats" hidden>
+          <div><span class="meta-label">Sequences</span><span class="meta-value" id="encoder-rows">—</span></div>
+          <div><span class="meta-label">Parameters</span><span class="meta-value" id="encoder-columns">—</span></div>
+          <div><span class="meta-label">Scaling</span><span class="meta-value" id="encoder-scaler">—</span></div>
+        </div>
+
+        <div class="table-wrap tall" id="encoder-results" hidden>
+          <table class="result matrix" id="encoder-table">
+            <thead><tr><th>#</th><th class="left">Header</th><th>Length</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------- database -->
+      <section class="panel" id="view-database" data-view="database" hidden>
+        <!-- the landing page, after the ZcurveHub database design -->
+        <div id="db-landing">
+          <header class="db-hero">
+            <span class="db-hero-badge" id="db-updated">—</span>
+            <h2 class="db-hero-title">Z-curve Database (ZCURVEDB)</h2>
+            <p class="db-hero-sub">
+              Curated genomes, plasmids, organelle genomes and viruses with Z-curve
+              visualizations and linked annotation.
+            </p>
+          </header>
+
+          <div class="db-stats">
+            <div class="db-stat"><span id="db-stat-genomes">—</span><label>Sequence records</label></div>
+            <div class="db-stat"><span id="db-stat-bases">—</span><label>Base pairs</label></div>
+            <div class="db-stat"><span id="db-stat-features">—</span><label>Annotated features</label></div>
+          </div>
+
+          <div class="db-facts" aria-label="Additional database statistics">
+            <div class="db-fact">
+              <strong id="db-stat-type-strains">—</strong>
+              <span>Type-strain assemblies</span>
+              <small>NCBI-designated type strains</small>
+            </div>
+            <div class="db-fact">
+              <strong id="db-stat-complete">—</strong>
+              <span>Complete records</span>
+              <small id="db-stat-complete-note">Share of all records</small>
+            </div>
+            <div class="db-fact">
+              <strong id="db-stat-annotated">—</strong>
+              <span>Annotated records</span>
+              <small id="db-stat-annotated-note">Records with stored features</small>
+            </div>
+            <div class="db-fact">
+              <strong id="db-stat-origins">—</strong>
+              <span>DoriC candidate origins</span>
+              <small id="db-stat-origins-note">Mapped candidate origins</small>
+            </div>
+            <div class="db-fact">
+              <strong id="db-stat-vshape">—</strong>
+              <span>V-shaped records</span>
+              <small id="db-stat-vshape-share">Share of assessed prokaryotic records</small>
+            </div>
+          </div>
+
+          <div class="db-bar" id="db-landing-bar">
+            <input type="search" id="db-landing-query" placeholder="Search all records: organism, lineage or accession" />
+            <select id="db-landing-group">
+              <option value="">All groups</option>
+            </select>
+            <select id="db-landing-level">
+              <option value="">Any level</option>
+              <option value="complete">Complete</option>
+              <option value="chromosome">Chromosome</option>
+              <option value="scaffold">Scaffold</option>
+            </select>
+            <label class="db-check">
+              <input type="checkbox" id="db-landing-type" /> Type strains only
+            </label>
+            <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
+              <legend>V-shape</legend>
+              <label><input type="radio" name="db-landing-vshape" value="" checked /> Any</label>
+              <label><input type="radio" name="db-landing-vshape" value="yes" /> Yes</label>
+              <label><input type="radio" name="db-landing-vshape" value="no" /> No</label>
+            </fieldset>
+            <label class="db-size">
+              Size
+              <input type="number" id="db-landing-min" min="0" step="0.1" placeholder="Min" /> –
+              <input type="number" id="db-landing-max" min="0" step="0.1" placeholder="Max" /> Mb
+            </label>
+            <button class="button button-ghost" id="db-list-csv">Download list</button>
+            <span class="db-count" id="db-landing-count"></span>
+          </div>
+
+          <div id="db-genome-catalog">
+            <h3 class="db-section-title">Cellular Genomes</h3>
+            <p class="db-section-note">
+              Representative cellular assemblies with complete assemblies prioritized; a small
+              number of species have more than one representative.
+            </p>
+            <div class="db-cards" id="db-cards"></div>
+
+            <h3 class="db-section-title">Viruses, Plasmids and Organelles</h3>
+            <p class="db-section-note">
+              Representative viral genomes and complete plasmid or organelle sequences, stored as
+              individual records.
+            </p>
+            <div class="db-cards" id="db-other-cards"></div>
+          </div>
+
+          <div id="db-landing-results" hidden>
+            <div class="db-table-wrap">
+              <table class="db-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="species">Organism</th>
+                    <th>Group</th>
+                    <th>Level</th>
+                    <th class="num" title="Number of stored sequence units">Sequences</th>
+                    <th class="num sortable" data-sort="length">Size</th>
+                    <th class="num sortable" data-sort="gc">GC</th>
+                    <th>V-shape</th>
+                    <th class="num sortable" data-sort="features">Features</th>
+                    <th>Type strain</th>
+                    <th class="sortable" data-sort="release">Released</th>
+                    <th class="sortable" data-sort="accession">Accession</th>
+                  </tr>
+                </thead>
+                <tbody id="db-landing-rows"></tbody>
+              </table>
+            </div>
+            <div class="db-pager" id="db-landing-pager"></div>
+          </div>
+
+          <section class="db-provenance">
+            <h3 class="db-section-title">Where the data come from</h3>
+            <p class="db-section-note">
+              Assemblies are collected from NCBI RefSeq and GenBank; the snapshot this server holds
+              is dated <span id="db-snapshot">—</span>. Each entry keeps the assembly's own accession,
+              level and release date, so any record can be traced back to its source. Curated
+              replication origins, when the collection carries them, come from DoriC and are
+              labelled with its version.
+            </p>
+            <h3 class="db-section-title">How to cite</h3>
+            <ul class="db-citations">
+              <li>Zhang, C.-T., Zhang, R. and Ou, H.-Y. (2003). The Z curve database: a
+                graphic representation of genome sequences. <i>Bioinformatics</i> 19(5),
+                593-599. <a href="https://doi.org/10.1093/bioinformatics/btg041">doi:10.1093/bioinformatics/btg041</a></li>
+              <li>Zhang, R. and Zhang, C.-T. (1994). Z curves, an intutive tool for
+                visualizing and analyzing the DNA sequences. <i>Journal of Biomolecular
+                Structure and Dynamics</i> 11(4), 767-782.
+                <a href="https://doi.org/10.1080/07391102.1994.10508031">doi:10.1080/07391102.1994.10508031</a></li>
+              <li>Zhang, C.-T. and Zhang, R. (1991). Analysis of distribution of bases in
+                the coding sequences by a diagrammatic technique. <i>Nucleic Acids
+                Research</i> 19(22), 6313-6317.
+                <a href="https://doi.org/10.1093/nar/19.22.6313">doi:10.1093/nar/19.22.6313</a></li>
+            </ul>
+          </section>
+
+          <p class="db-contact">
+            If you have any questions, please contact Feng Gao
+            (<a href="mailto:fgao@tju.edu.cn">fgao@tju.edu.cn</a>).
+          </p>
+
+        </div>
+
+        <!-- the genome list of one kingdom -->
+        <div id="db-list" hidden>
+          <button class="db-back" id="db-list-back">‹ All kingdoms</button>
+          <h2 class="panel-title" id="db-list-title">Records</h2>
+          <div class="db-bar">
+            <input type="search" id="database-query" placeholder="Organism, lineage or accession" />
+            <select id="database-level">
+              <option value="">Any level</option>
+              <option value="complete">Complete</option>
+              <option value="chromosome">Chromosome</option>
+              <option value="scaffold">Scaffold</option>
+            </select>
+            <label class="db-check">
+              <input type="checkbox" id="database-type" /> Type strains only
+            </label>
+            <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
+              <legend>V-shape</legend>
+              <label><input type="radio" name="database-vshape" value="" checked /> Any</label>
+              <label><input type="radio" name="database-vshape" value="yes" /> Yes</label>
+              <label><input type="radio" name="database-vshape" value="no" /> No</label>
+            </fieldset>
+            <span class="db-count" id="database-count">—</span>
+          </div>
+          <div class="db-table-wrap">
+            <table class="db-table">
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="species">Organism</th>
+                  <th>Level</th>
+                  <th class="num" title="Number of stored sequence units">Sequences</th>
+                  <th class="num sortable" data-sort="length">Size</th>
+                  <th class="num sortable" data-sort="gc">GC</th>
+                  <th>V-shape</th>
+                  <th class="num sortable" data-sort="features">Features</th>
+                  <th>Type strain</th>
+                  <th class="sortable" data-sort="release">Released</th>
+                  <th class="sortable" data-sort="accession">Accession</th>
+                </tr>
+              </thead>
+              <tbody id="database-rows"></tbody>
+            </table>
+          </div>
+          <div class="db-pager" id="database-pager"></div>
+        </div>
+
+        <!-- one genome -->
+        <div id="db-detail" hidden>
+          <button class="db-back" id="db-detail-back">‹ Back to the list</button>
+          <h2 class="panel-title" id="db-detail-title">—</h2>
+          <dl class="db-info" id="db-detail-info"></dl>
+          <div class="db-preview-head" data-plot-head="0">
+            <strong>Z-curve</strong>
+            <span class="db-preview-actions" data-plot-actions="0"></span>
+          </div>
+          <div class="db-curves" id="database-curves">
+            <p class="db-hint db-view-hint">
+              Drag to select a region · Shift-drag to pan · wheel to zoom · double-click to reset ·
+              shaded bands are N gaps
+              <span id="database-view-label"></span>
+            </p>
+
+            <div class="db-chart" data-figure="0">
+              <canvas id="database-canvas" height="260"></canvas>
+              <div class="db-chart-line" hidden></div>
+              <div class="db-chart-loading" hidden>Loading…</div>
+            </div>
+            <ul class="db-legend" data-figure="0">
+              <li><button type="button" class="db-legend-toggle" data-component="0"><span class="swatch ry"></span>RY · (A+G) − (C+T)</button></li>
+              <li><button type="button" class="db-legend-toggle" data-component="1"><span class="swatch mk"></span>MK · (A+C) − (G+T)</button></li>
+              <li><button type="button" class="db-legend-toggle" data-component="3"><span class="swatch at"></span>AT · A − T</button></li>
+              <li><button type="button" class="db-legend-toggle" data-component="4"><span class="swatch gc"></span>GC · G − C</button></li>
+              <li class="db-cds-legend" hidden><button type="button" class="db-legend-toggle" data-component="5"><span class="swatch cds"></span>CDS Skew</button></li>
+            </ul>
+
+            <div class="db-preview-head" data-plot-head="1">
+              <strong>GC Profile</strong>
+              <span class="db-preview-actions" data-plot-actions="1"></span>
+            </div>
+            <div class="db-chart" data-figure="1">
+              <canvas id="database-ws-canvas" height="240"></canvas>
+              <div class="db-chart-line" hidden></div>
+              <div class="db-chart-loading" hidden>Loading…</div>
+            </div>
+            <ul class="db-legend" data-figure="1">
+              <li><button type="button" class="db-legend-toggle" data-component="2"><span class="swatch ws"></span>GC Profile</button></li>
+              <li class="db-gc-segment-legend" hidden><button type="button" class="db-legend-toggle" data-component="7"><span class="swatch segment-gc"></span>Segment GC content</button></li>
+            </ul>
+
+            <section class="db-islands" id="db-islands" hidden>
+              <header class="db-islands-head">
+                <h3 class="db-islands-title">
+                  <button type="button" class="db-islands-toggle" data-island-panel="db-islands"
+                          aria-expanded="false" aria-controls="db-islands-body">
+                    <span class="db-islands-chevron" aria-hidden="true"></span>
+                    GC Profile Islands
+                  </button>
+                </h3>
+                <span class="db-islands-note" id="db-islands-note"></span>
+                <button class="button button-ghost db-islands-csv" id="db-islands-csv" hidden>
+                  Download CSV
+                </button>
+              </header>
+              <div class="db-islands-body" id="db-islands-body" hidden>
+                <div class="db-islands-filters" id="db-islands-filters" hidden>
+                  <span class="db-islands-filter-title">Filter</span>
+                  <label class="db-islands-filter">
+                    Kind
+                    <select id="db-islands-kind-filter" aria-label="Filter islands by kind">
+                      <option value="">All kinds</option>
+                      <option value="AT-rich">AT-rich</option>
+                      <option value="GC-rich">GC-rich</option>
+                    </select>
+                  </label>
+                  <label class="db-islands-filter db-islands-gc-filter">
+                    GC content
+                    <input id="db-islands-gc-min" type="number" min="0" max="100" step="0.1"
+                           inputmode="decimal" placeholder="Min" aria-label="Minimum GC content, percent" />
+                    <span aria-hidden="true">–</span>
+                    <input id="db-islands-gc-max" type="number" min="0" max="100" step="0.1"
+                           inputmode="decimal" placeholder="Max" aria-label="Maximum GC content, percent" />
+                    <span aria-hidden="true">%</span>
+                  </label>
+                  <button type="button" class="button button-ghost" id="db-islands-filter-reset">Reset</button>
+                  <span class="db-islands-filter-count" id="db-islands-filter-count"></span>
+                </div>
+                <table class="db-islands-table" id="db-islands-table" hidden>
+                  <thead>
+                    <tr><th>#</th><th>Host sequence</th><th>Kind</th><th class="num">Start</th><th class="num">End</th>
+                        <th class="num">Length</th><th class="num">GC content</th><th class="num">Slope</th></tr>
+                  </thead>
+                  <tbody id="db-islands-rows"></tbody>
+                </table>
+                <div class="db-pager" id="db-islands-pager"></div>
+                <p class="db-islands-more" id="db-islands-more"></p>
+              </div>
+            </section>
+
+            <div class="db-preview-head" data-plot-head="2">
+              <strong>CpG Profile</strong>
+              <span class="db-preview-actions" data-plot-actions="2"></span>
+            </div>
+            <div class="db-chart" data-figure="2">
+              <canvas id="database-cpg-canvas" height="240"></canvas>
+              <div class="db-chart-line" hidden></div>
+              <div class="db-chart-loading" hidden>Loading…</div>
+            </div>
+            <ul class="db-legend" data-figure="2">
+              <li><button type="button" class="db-legend-toggle" data-component="6"><span class="swatch cpg"></span>CpG Profile</button></li>
+              <li class="db-cpg-segment-legend" hidden><button type="button" class="db-legend-toggle" data-component="7"><span class="swatch segment-gc"></span>Segment GC content</button></li>
+            </ul>
+
+            <section class="db-islands" id="db-cpg-islands" hidden>
+              <header class="db-islands-head">
+                <h3 class="db-islands-title">
+                  <button type="button" class="db-islands-toggle" data-island-panel="db-cpg-islands"
+                          aria-expanded="false" aria-controls="db-cpg-islands-body">
+                    <span class="db-islands-chevron" aria-hidden="true"></span>
+                    CpG Profile Islands
+                  </button>
+                </h3>
+                <span class="db-islands-note" id="db-cpg-islands-note"></span>
+                <button class="button button-ghost db-islands-csv" id="db-cpg-islands-csv" hidden>
+                  Download CSV
+                </button>
+              </header>
+              <div class="db-islands-body" id="db-cpg-islands-body" hidden>
+                <table class="db-islands-table" id="db-cpg-islands-table" hidden>
+                  <thead>
+                    <tr><th>#</th><th>Host sequence</th><th>Kind</th><th class="num">Start</th><th class="num">End</th>
+                        <th class="num">Length</th><th class="num">Slope</th></tr>
+                  </thead>
+                  <tbody id="db-cpg-islands-rows"></tbody>
+                </table>
+                <div class="db-pager" id="db-cpg-islands-pager"></div>
+                <p class="db-islands-more" id="db-cpg-islands-more"></p>
+              </div>
+            </section>
+
+            <div class="db-tooltip" id="database-tooltip" hidden></div>
+          </div>
+
+          <p class="db-hint" id="database-hint"></p>
+        </div>
+
+        <template id="database-plot-actions-template">
+          <label class="db-replicon-field">
+            <span>Sequence</span>
+            <select class="database-replicon"></select>
+          </label>
+          <div class="rotation-control db-rotation-control">
+            <select class="database-rotate-target" aria-label="Database rotation target">
+              <option value="origin">Origin</option>
+              <option value="terminus">Terminus</option>
+              <option value="custom">Custom</option>
+            </select>
+            <input class="database-rotate-position" type="number" min="1" step="1"
+              placeholder="Base" aria-label="Custom database rotation base" hidden disabled />
+            <button class="button button-ghost database-rotate" disabled
+              title="Available for a prokaryotic sequence">Rotate</button>
+          </div>
+          <button class="button button-ghost" data-db-action="save">Save figure</button>
+          <button class="button button-ghost" data-db-action="reset-zoom">Reset zoom</button>
+          <button class="button button-ghost" data-db-action="fasta">FASTA</button>
+          <button class="button button-ghost" data-db-action="gff3">GFF3</button>
+          <button class="button button-primary" data-db-action="open">Open in plotter</button>
+        </template>
+      </section>
+
+      <!-- -------------------------------------------------------------- about -->
+      <!-- ------------------------------------------------------------- docs -->
+      <section class="panel docs" id="view-docs" data-view="docs" hidden>
+        <h2 class="panel-title">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2 2.5A1.5 1.5 0 0 1 3.5 1H14v13H3.5A1.5 1.5 0 0 0 2 15.5v-13Zm2 .5v9h9V3H4Z"/></svg>
+          Documentation
+        </h2>
+        <p class="description">
+          What each view does, how to read the figures, and the formats and limits it accepts.
+        </p>
+
+        <hr class="divider" />
+
+        <div class="docs-layout">
+          <nav class="docs-nav" id="docs-nav" aria-label="Documentation contents"></nav>
+          <article class="docs-page" id="docs-page" tabindex="-1"></article>
+        </div>
+      </section>
+
+      <section class="panel" id="view-about" data-view="about" hidden>
+        <h2 class="panel-title">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm0 3.2a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2ZM9.3 13H6.7v-1.2h.8V7.6h-.8V6.4h2.6v5.4h.8V13Z"/></svg>
+          About
+        </h2>
+        <p class="description">
+          ZCURVEDB draws the Z-curve of a DNA sequence and finds what it hides: the islands
+          where the composition skews one way, and the parameters that describe the
+          composition itself.
+        </p>
+        <hr class="divider" />
+        <p class="description">
+          One C++ core does the work either way. A file you choose runs in this tab as
+          WebAssembly, so it never leaves your machine. A genome taken from the database
+          runs the same core on the server, which returns only what the plot needs. The
+          numbers match the npm package exactly.
+        </p>
+        <table class="kv">
+          <tbody>
+            <tr><th>Name</th><td>ZCURVEDB</td></tr>
+            <tr><th>Version</th><td id="about-version">—</td></tr>
+            <tr><th>Components</th><td id="about-components">—</td></tr>
+            <tr><th>Database</th><td id="about-database">tubic.tju.edu.cn</td></tr>
+            <tr><th>Server</th><td id="about-host">—</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script src="slider.js"></script>
+    <!-- the analysis core, compiled to WebAssembly, and the pieces it shares
+         with the server -->
+    <script src="wasm/zcurve.js"></script>
+    <script src="core.js"></script>
+    <script src="core/fasta.js?v=composition-of-ranges"></script>
+    <script src="core/encode.js?v=composition-of-ranges"></script>
+    <script src="backend.js"></script>
+    <script src="backend-wasm.js"></script>
+    <script src="cds-skew.js"></script>
+    <script src="cpg-profile.js"></script>
+    <script src="vshape.js"></script>
+    <script src="rotate.js"></script>
+    <script src="plot-export.js"></script>
+    <script src="plot3d-smooth.js"></script>
+    <script src="plot3d.js"></script>
+    <script src="docs.js"></script>
+    <script src="app.js"></script>
+    <script src="database.js"></script>
+  </body>
+</html>

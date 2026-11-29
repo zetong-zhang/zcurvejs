@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /zcurve/
+
+Sitemap: https://tubic.tju.edu.cn/zcurve/sitemap.xml
