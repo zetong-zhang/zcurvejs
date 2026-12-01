@@ -165,14 +165,14 @@ the browser-side WebAssembly path plugs into. See [docs/deployment.md](docs/depl
 
 ```console
 $ npx zcurvejs
-zcurvejs 0.0.1 -- Z-curve analysis
+zcurvejs 0.0.2 -- Z-curve analysis
   listening on http://0.0.0.0:3000
   database: https://tubic.tju.edu.cn/zcurve
   press Ctrl+C to stop
 ```
 
 That starts **ZCURVEDB** on port 3000 and opens the page. The npm/CLI release is
-`0.0.1`, while the numerical core and database interface identify the current
+`0.0.2`, while the numerical core and database interface identify the current
 database release as `3.0.0`. Everything
 runs in this process -- nothing is uploaded. The server listens on all IPv4
 interfaces by default, so other hosts can connect if the firewall allows it;

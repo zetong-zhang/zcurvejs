@@ -1349,7 +1349,7 @@
           '</span>'
         : '';
       rows.push([
-        'oriC',
+        'oriC (DoriC)',
         escape(replicon.name) + ' · ' +
           numberFormat.format(
             rotated ? rotatedPosition(replicon.oriC[0]) + 1 : replicon.oriC[0] + 1
@@ -1358,6 +1358,39 @@
             rotated ? rotatedPosition(replicon.oriC[1] - 1) + 1 : replicon.oriC[1]
           ) +
           ' bp' + candidates + spans
+      ]);
+    }
+
+    // OriFinderArch contributions are computational predictions. They remain
+    // a separate row so they are never presented as curated DoriC records.
+    for (const replicon of (record.orifinderarch && record.orifinderarch.replicons) || []) {
+      const rotated = Boolean(
+        state.rotation && state.replicon && state.replicon.name === replicon.name
+      );
+      const displayPosition = (position) =>
+        rotated ? rotatedPosition(position - 1) + 1 : position;
+      const candidates = Array.isArray(replicon.candidates) ? replicon.candidates : [];
+      const summary = candidates.length
+        ? ' · ' + candidates.length + (candidates.length === 1 ? ' candidate' : ' candidates')
+        : ' · no candidate';
+      const spans = candidates.length
+        ? '<br><span class="db-origin-candidates is-predicted">' +
+          candidates.map((candidate, index) => {
+            const support = [candidate.type, candidate.rip].filter(Boolean).join(' / ');
+            return (
+              '<span>P' + (index + 1) + ' ' +
+              numberFormat.format(displayPosition(candidate.start)) + '–' +
+              numberFormat.format(displayPosition(candidate.end)) +
+              (candidate.wraps ? ' (wraps)' : '') +
+              (support ? ' (' + escape(support) + ')' : '') +
+              '</span>'
+            );
+          }).join('; ') +
+          '</span>'
+        : '';
+      rows.push([
+        'oriC (Ori-Finder-Arch)',
+        escape(replicon.name) + summary + spans
       ]);
     }
 
@@ -2338,52 +2371,80 @@
     for (const figure of figures) drawFigure(figure, accession);
   }
 
-  // A curated origin is a position in the molecule, so it is drawn where it
-  // falls in the window on screen. It appears only when the table lists the
-  // replicon that is being shown, and moves with the zoom like a feature does.
+  // Origin annotations are positions in the molecule, so they are drawn where
+  // they fall in the current window. Curated and predicted candidates share
+  // the geometry but keep distinct provenance and marker styles.
   function updateOriginMarks() {
     const record = state.accession ? state.records.get(state.accession) : null;
-    const table = record && record.doric ? record.doric.replicons : null;
+    const curatedTable = record && record.doric ? record.doric.replicons : null;
+    const predictedTable =
+      record && record.orifinderarch ? record.orifinderarch.replicons : null;
     const replicon = state.replicon || (record && record.repliconTable ? record.repliconTable[0] : null);
-    const entry = table && replicon ? table.find((item) => item.name === replicon.name) : null;
+    const curated =
+      curatedTable && replicon
+        ? curatedTable.find((item) => item.name === replicon.name)
+        : null;
+    const predicted =
+      predictedTable && replicon
+        ? predictedTable.find((item) => item.name === replicon.name)
+        : null;
 
     for (const figure of figures) {
       const wrap = document.querySelector('.db-chart[data-figure="' + figure.index + '"]');
       if (!wrap) continue;
       for (const old of wrap.querySelectorAll('.db-origin')) old.remove();
-      if (!entry || !replicon) continue;
-      const origins = Array.isArray(entry.origins) && entry.origins.length
-        ? entry.origins
-        : entry.oriC && entry.oriC.length
-          ? [{ id: entry.bestId || 'origin', start: entry.oriC[0] + 1, end: entry.oriC[1] }]
-          : [];
-      if (!origins.length) continue;
+      if (!replicon) continue;
+      const sources = [];
+      if (curated) {
+        const origins = Array.isArray(curated.origins) && curated.origins.length
+          ? curated.origins
+          : curated.oriC && curated.oriC.length
+            ? [{ id: curated.bestId || 'origin', start: curated.oriC[0] + 1, end: curated.oriC[1] }]
+            : [];
+        if (origins.length) sources.push({ entry: curated, origins, predicted: false });
+      }
+      if (predicted && Array.isArray(predicted.candidates) && predicted.candidates.length) {
+        sources.push({
+          entry: predicted,
+          origins: predicted.candidates,
+          predicted: true
+        });
+      }
+      if (!sources.length) continue;
       const span = Math.max(1, figure.view.end - figure.view.start);
       const width = wrap.clientWidth;
       const plotWidth = width - AXIS.left - axisRightFor(figure);
       if (plotWidth <= 10) continue;
-      origins.forEach((origin, index) => {
-        const wrapped = origin.end < origin.start;
-        const centreLocal = wrapped
-          ? ((origin.start - 1 + origin.end + replicon.length) / 2) % replicon.length
-          : (origin.start - 1 + origin.end) / 2;
-        const coordinateStart = state.rotation ? 0 : replicon.offset;
-        const centreBase = state.rotation ? rotatedPosition(centreLocal) : centreLocal;
-        const centre = centreBase - ((figure.origin || 0) - coordinateStart);
-        const fraction = (centre - figure.view.start) / span;
-        if (fraction < 0 || fraction > 1) return;
-        const mark = document.createElement('div');
-        const isBest = origin.id === entry.bestId;
-        mark.className = 'db-origin' + (isBest ? ' is-best' : '');
-        mark.dataset.originId = origin.id || '';
-        mark.textContent = String(index + 1);
-        mark.style.left = Math.round(AXIS.left + fraction * plotWidth) + 'px';
-        mark.title =
-          (origin.id || 'origin') +
-          (origin.evidenceLevel ? ' · ' + origin.evidenceLevel : '') +
-          (origin.comparativeSupport ? ' / ' + origin.comparativeSupport : '') +
-          (isBest ? ' · best-supported' : '');
-        wrap.append(mark);
+      sources.forEach(({ entry, origins, predicted: isPrediction }) => {
+        origins.forEach((origin, index) => {
+          const wrapped = origin.end < origin.start;
+          const centreLocal = wrapped
+            ? ((origin.start - 1 + origin.end + replicon.length) / 2) % replicon.length
+            : (origin.start - 1 + origin.end) / 2;
+          const coordinateStart = state.rotation ? 0 : replicon.offset;
+          const centreBase = state.rotation ? rotatedPosition(centreLocal) : centreLocal;
+          const centre = centreBase - ((figure.origin || 0) - coordinateStart);
+          const fraction = (centre - figure.view.start) / span;
+          if (fraction < 0 || fraction > 1) return;
+          const mark = document.createElement('div');
+          const isBest = !isPrediction && origin.id === entry.bestId;
+          mark.className =
+            'db-origin' +
+            (isBest ? ' is-best' : '') +
+            (isPrediction ? ' is-predicted' : '');
+          mark.dataset.originId = origin.id || '';
+          mark.textContent = (isPrediction ? 'P' : '') + (index + 1);
+          mark.style.left = Math.round(AXIS.left + fraction * plotWidth) + 'px';
+          mark.title =
+            (isPrediction ? 'OriFinderArch prediction · ' : 'DoriC · ') +
+            (origin.id || 'origin') +
+            (origin.evidenceLevel ? ' · ' + origin.evidenceLevel : '') +
+            (origin.comparativeSupport ? ' / ' + origin.comparativeSupport : '') +
+            (origin.type ? ' · ' + origin.type : '') +
+            (origin.rip ? ' / ' + origin.rip : '') +
+            (isBest ? ' · best-supported' : '');
+          wrap.append(mark);
+        });
       });
     }
   }

@@ -1,6 +1,6 @@
 {
   "name": "zcurvejs",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Z-curve of DNA sequences: component series, Z-island detection and parameters, with the hot loops in C++",
   "keywords": [
     "z-curve",

@@ -11,6 +11,7 @@ const genomeShape = require('./genome-shape');
 const cpgIndex = require('./cpg-index');
 const repliconRoles = require('./replicon-roles');
 const doric = require('./doric');
+const orifinderarch = require('./orifinderarch');
 const exporter = require('./export');
 const islandCache = require('./island-cache');
 const { gcSegments } = require('./island-segments');
@@ -763,6 +764,7 @@ function createApi(store) {
       json(res, 200, {
         ...status,
         doric: doric.status(database.root()),
+        orifinderarch: orifinderarch.status(database.root()),
         islands: islandCache.status(database.root())
       });
     },
@@ -1421,7 +1423,10 @@ function createApi(store) {
           repliconTable,
           // a curated origin is a fact from another database; without one the
           // field is null and the page says nothing about an origin
-          doric: doric.forReplicons(database.root(), repliconTable)
+          doric: doric.forReplicons(database.root(), repliconTable),
+          // computationally predicted origins remain separate from curated
+          // records so the page can label their provenance
+          orifinderarch: orifinderarch.forReplicons(database.root(), repliconTable)
         });
         return;
       }

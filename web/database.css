@@ -959,6 +959,23 @@
   font-weight: 700;
 }
 
+.db-origin.is-predicted {
+  border-left-style: dotted;
+  border-left-color: rgba(112, 72, 232, 0.78);
+  color: #6741d9;
+}
+
+.db-origin.is-predicted::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7950f2;
+}
+
 .db-v-turn {
   position: absolute;
   top: 0;

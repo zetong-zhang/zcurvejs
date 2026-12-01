@@ -191,6 +191,7 @@ describe('database endpoints', () => {
     assert.deepEqual(body.gaps, [[1000, 1099]]);
     // no curated origins beside this store: the field is null, never a guess
     assert.equal(body.doric, null);
+    assert.equal(body.orifinderarch, null);
   });
 
   // a gene across the circular junction used to be sent as one span from base 0

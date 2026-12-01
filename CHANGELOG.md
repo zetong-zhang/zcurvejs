@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/). While the
 version is below 1.0 the public API may change between minor releases.
 
+## [0.0.2] - 2026-12-01
+
+### Added and changed
+
+* **Archaeal origin predictions are available beside curated DoriC records.**
+  The database returns OriFinderArch candidates as a separate prediction layer,
+  preserving every candidate and its RIP/type evidence. The record view labels
+  the two sources as `oriC (DoriC)` and `oriC (Ori-Finder-Arch)`, and both sets
+  are positioned on the database plots with distinct marker styles.
+
 ## [0.0.1] - 2026-11-29
 
 ### Added and changed
