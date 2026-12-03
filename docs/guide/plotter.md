@@ -3,7 +3,7 @@
 The Plotter calculates Z-curves for a supplied sequence and aligns them with
 genomic features, island results and replication landmarks.
 
-![The Plotter after opening the bundled E. coli genome and finding islands.](img/docs/plotter-example.png)
+![The Plotter after opening the bundled E. coli genome and finding islands. Track extrema are marked with points, and the current window is shown as a mathematical interval.](img/docs/plotter-example.png)
 
 ## Loading sequences
 
@@ -35,6 +35,10 @@ and island controls. Prime removes the global endpoint trend; Flip Y reverses
 the displayed curve and makes its island finder search the opposite direction.
 Clicking a legend entry hides or shows the corresponding curve and overlays.
 
+Each visible track marks its displayed maximum and minimum with coloured points.
+**Rotate to min** and **Rotate to max** move the selected extreme to the start of
+the sequence while preserving all track settings.
+
 ## Genomic features
 
 GenBank and database features are drawn beneath the curves on the same
@@ -47,6 +51,8 @@ the plot. Hovering identifies a feature and reports its coordinates.
 Move the pointer over the plot to inspect every visible track at one base. Drag
 to select a range, use the wheel to zoom, and double-click to restore the full
 sequence. The visible range is shown beside the plot.
+It uses interval notation, such as `[0, 4.64 Mb]` or, for a rotated window that
+crosses the original origin, `[101 bp, 4.64 Mb] ∪ [1 bp, 100 bp]`.
 
 ## Islands
 
@@ -77,10 +83,11 @@ all curves and annotations, including features split across the new origin.
 
 ## Saving results
 
-**Save figure** writes a PNG. **Download** exports curve trajectories, island
-coordinates, rotated FASTA and rotated GFF3 where available. CSV trajectories
-record the component, Prime and Flip state, and retain at most three decimal
-places for fractional values.
+**Save figure** writes a high-resolution, watermarked PNG of the curve plot; the
+feature track is intentionally omitted. **Download** exports curve trajectories,
+island coordinates, rotated FASTA and rotated GFF3 where available. CSV
+trajectories record the component, Prime and Flip state, and retain at most three
+decimal places for fractional values.
 
 ## 3D Plotter
 

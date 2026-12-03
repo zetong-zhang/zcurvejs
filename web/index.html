@@ -672,9 +672,9 @@
           </header>
 
           <div class="db-stats">
-            <div class="db-stat"><span id="db-stat-genomes">—</span><label>Sequence records</label></div>
-            <div class="db-stat"><span id="db-stat-bases">—</span><label>Base pairs</label></div>
-            <div class="db-stat"><span id="db-stat-features">—</span><label>Annotated features</label></div>
+            <div class="db-stat"><span id="db-stat-genomes">—</span><label>Database entries</label></div>
+            <div class="db-stat"><span id="db-stat-bases">—</span><label>Total sequence length</label></div>
+            <div class="db-stat"><span id="db-stat-features">—</span><label>Stored features</label></div>
           </div>
 
           <div class="db-facts" aria-label="Additional database statistics">
@@ -685,23 +685,23 @@
             </div>
             <div class="db-fact">
               <strong id="db-stat-complete">—</strong>
-              <span>Complete records</span>
-              <small id="db-stat-complete-note">Share of all records</small>
+              <span>Complete-level entries</span>
+              <small id="db-stat-complete-note">Share of all entries</small>
             </div>
             <div class="db-fact">
               <strong id="db-stat-annotated">—</strong>
-              <span>Annotated records</span>
-              <small id="db-stat-annotated-note">Records with stored features</small>
+              <span>Annotated entries</span>
+              <small id="db-stat-annotated-note">Entries with stored features</small>
             </div>
             <div class="db-fact">
               <strong id="db-stat-origins">—</strong>
-              <span>DoriC candidate origins</span>
-              <small id="db-stat-origins-note">Mapped candidate origins</small>
+              <span>Replication origin candidates</span>
+              <small id="db-stat-origins-note">Curated and predicted mappings</small>
             </div>
             <div class="db-fact">
               <strong id="db-stat-vshape">—</strong>
-              <span>V-shaped records</span>
-              <small id="db-stat-vshape-share">Share of assessed prokaryotic records</small>
+              <span>V-shaped entries</span>
+              <small id="db-stat-vshape-share">Share of assessed prokaryotic entries</small>
             </div>
           </div>
 
@@ -780,8 +780,8 @@
               Assemblies are collected from NCBI RefSeq and GenBank; the snapshot this server holds
               is dated <span id="db-snapshot">—</span>. Each entry keeps the assembly's own accession,
               level and release date, so any record can be traced back to its source. Curated
-              replication origins, when the collection carries them, come from DoriC and are
-              labelled with its version.
+              replication origins come from DoriC, while computational archaeal predictions come
+              from Ori-Finder-Arch; the record view labels the two sources separately.
             </p>
             <h3 class="db-section-title">How to cite</h3>
             <ul class="db-citations">
@@ -878,6 +878,8 @@
               <li><button type="button" class="db-legend-toggle" data-component="3"><span class="swatch at"></span>AT · A − T</button></li>
               <li><button type="button" class="db-legend-toggle" data-component="4"><span class="swatch gc"></span>GC · G − C</button></li>
               <li class="db-cds-legend" hidden><button type="button" class="db-legend-toggle" data-component="5"><span class="swatch cds"></span>CDS Skew</button></li>
+              <li><button type="button" class="db-legend-toggle" data-marker="origin"><span class="swatch origin"></span>oriC</button></li>
+              <li><button type="button" class="db-legend-toggle" data-marker="turns"><span class="swatch turns"></span>pORI / pTER</button></li>
             </ul>
 
             <div class="db-preview-head" data-plot-head="1">
@@ -892,6 +894,9 @@
             <ul class="db-legend" data-figure="1">
               <li><button type="button" class="db-legend-toggle" data-component="2"><span class="swatch ws"></span>GC Profile</button></li>
               <li class="db-gc-segment-legend" hidden><button type="button" class="db-legend-toggle" data-component="7"><span class="swatch segment-gc"></span>Segment GC content</button></li>
+              <li><button type="button" class="db-legend-toggle" data-island-band="GC-rich"><span class="swatch gc-rich"></span>GC-rich</button></li>
+              <li><button type="button" class="db-legend-toggle" data-island-band="AT-rich"><span class="swatch at-rich"></span>AT-rich</button></li>
+              <li><button type="button" class="db-legend-toggle" data-marker="origin"><span class="swatch origin"></span>oriC</button></li>
             </ul>
 
             <section class="db-islands" id="db-islands" hidden>
@@ -955,6 +960,8 @@
             <ul class="db-legend" data-figure="2">
               <li><button type="button" class="db-legend-toggle" data-component="6"><span class="swatch cpg"></span>CpG Profile</button></li>
               <li class="db-cpg-segment-legend" hidden><button type="button" class="db-legend-toggle" data-component="7"><span class="swatch segment-gc"></span>Segment GC content</button></li>
+              <li><button type="button" class="db-legend-toggle" data-island-band="CpG-rich"><span class="swatch cpg-rich"></span>CpG-rich</button></li>
+              <li><button type="button" class="db-legend-toggle" data-marker="origin"><span class="swatch origin"></span>oriC</button></li>
             </ul>
 
             <section class="db-islands" id="db-cpg-islands" hidden>

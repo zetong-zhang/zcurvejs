@@ -89,6 +89,53 @@
     return { ...shiftPoints(points, offset, length), pORI: 0 };
   }
 
+  // Display a base in the original coordinate frame while the curve remains
+  // ordered from the rotation point. Coordinates are one-based for display.
+  function originalCoordinate(index, length, offset = 0) {
+    if (
+      !Number.isInteger(index) ||
+      !Number.isInteger(length) ||
+      !Number.isInteger(offset) ||
+      length <= 0
+    ) {
+      throw new TypeError('index, length and offset must be integers and length must be positive');
+    }
+    return modulo(offset + index, length) + 1;
+  }
+
+  // Split a half-open internal display interval where the original coordinate
+  // wraps. Each returned segment is an inclusive original-coordinate range.
+  function originalCoordinateSegments(start, end, length, offset = 0) {
+    if (
+      !Number.isInteger(start) ||
+      !Number.isInteger(end) ||
+      !Number.isInteger(length) ||
+      !Number.isInteger(offset) ||
+      length <= 0
+    ) {
+      throw new TypeError('start, end, length and offset must be integers');
+    }
+    const from = Math.max(0, Math.min(length, start));
+    const to = Math.max(0, Math.min(length, end));
+    if (to <= from) return [];
+    const shift = modulo(offset, length);
+    const boundary = (length - shift) % length;
+    const cuts = [from];
+    if (boundary > from && boundary < to) cuts.push(boundary);
+    cuts.push(to);
+    const segments = [];
+    for (let i = 1; i < cuts.length; i++) {
+      const left = cuts[i - 1];
+      const right = cuts[i];
+      if (right <= left) continue;
+      segments.push([
+        originalCoordinate(left, length, shift),
+        originalCoordinate(right - 1, length, shift)
+      ]);
+    }
+    return segments;
+  }
+
   function rotationTargetOffset({
     target = 'origin',
     points = null,
@@ -137,7 +184,7 @@
     if (rotation) {
       return {
         disabled: !rotation.originalRecord,
-        label: 'Reset rotation',
+        label: 'Reset',
         title: rotation.originalRecord
           ? 'Restore the original sequence orientation and annotation coordinates'
           : 'The original orientation is unavailable'
@@ -160,6 +207,8 @@
     rotateFeature,
     rotateRecord,
     rotationButtonState,
+    originalCoordinate,
+    originalCoordinateSegments,
     rotationPoints,
     shiftPoints,
     rotationTargetOffset

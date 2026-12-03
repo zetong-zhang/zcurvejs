@@ -10,6 +10,7 @@ const zlib = require('node:zlib');
 const { after, before, describe, it } = require('node:test');
 
 const { createServer } = require('../server');
+const exporter = require('../server/export');
 
 const accession = 'GCF_920000001.1';
 const RECORD = {
@@ -92,6 +93,64 @@ after(async () => {
 });
 
 describe('getting the data out', () => {
+  it('applies a saved rotation independently while exporting every replicon', () => {
+    const first = 'ACGTACGT';
+    const second = 'TTTTGGGG';
+    const packedPath = path.join(root, 'multi-replicon.seq');
+    fs.writeFileSync(packedPath, pack(first + second));
+    const record = {
+      accession: 'GCF_MULTI.1',
+      organism: 'Two replicons',
+      length: first.length + second.length
+    };
+    const detail = {
+      gaps: [],
+      replicons: [
+        { name: 'NC_FIRST.1', offset: 0, length: first.length, topology: 'circular' },
+        { name: 'NC_SECOND.1', offset: first.length, length: second.length, topology: 'circular' }
+      ]
+    };
+    const chunks = [];
+    exporter.writeFasta(
+      {
+        writeHead() {},
+        write(chunk) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk.toString('latin1') : String(chunk));
+        },
+        end() {}
+      },
+      record,
+      detail,
+      packedPath,
+      { rotations: { 'NC_FIRST.1': 2, 'NC_SECOND.1': 3 } }
+    );
+    const text = chunks.join('');
+    const records = text.trim().split(/^>/m).filter(Boolean);
+    assert.equal(records.length, 2);
+    assert.match(records[0], /^GCF_MULTI\.1 Two replicons \| NC_FIRST\.1 circular 8 bp \| rotated; original base 3 is base 1/);
+    assert.equal(records[0].split('\n').slice(1).join(''), first.slice(2) + first.slice(0, 2));
+    assert.match(records[1], /^GCF_MULTI\.1 Two replicons \| NC_SECOND\.1 circular 8 bp \| rotated; original base 4 is base 1/);
+    assert.equal(records[1].split('\n').slice(1).join(''), second.slice(3) + second.slice(0, 3));
+
+    const gff = exporter.gff3Text(
+      record,
+      detail,
+      [
+        { key: 'c', strand: 1, intervals: [[1, 2]], replicon: 0 },
+        { key: 'c', strand: 1, intervals: [[1, 3]], replicon: 1 }
+      ],
+      { rotations: { 'NC_FIRST.1': 2, 'NC_SECOND.1': 3 } }
+    );
+    const rows = gff.split('\n').filter((row) => row && !row.startsWith('#'));
+    assert.deepEqual(
+      rows.map((row) => row.split('\t').slice(0, 5)),
+      [
+        ['NC_FIRST.1', 'ZCURVEDB', 'CDS', '7', '8'],
+        ['NC_SECOND.1', 'ZCURVEDB', 'CDS', '6', '8']
+      ]
+    );
+  });
+
   it('writes a FASTA record per replicon, wrapped and with the gap as N', async () => {
     const response = await fetch(base + '/api/database/sequence/' + accession + '?format=fasta');
     assert.equal(response.status, 200);
@@ -141,6 +200,21 @@ describe('getting the data out', () => {
     const bases = lines.slice(1).join('');
     assert.equal(
       bases,
+      'N'.repeat(10) + sequence.slice(110) + sequence.slice(0, 100)
+    );
+  });
+
+  it('accepts per-replicon rotations from the download query', async () => {
+    const response = await fetch(
+      base + '/api/database/sequence/' + accession +
+      '?format=fasta&rotations=' +
+      encodeURIComponent(JSON.stringify({ 'NC_920000.1': 100 }))
+    );
+    assert.equal(response.status, 200);
+    const lines = (await response.text()).trim().split('\n');
+    assert.match(lines[0], /rotated; original base 101 is base 1/);
+    assert.equal(
+      lines.slice(1).join(''),
       'N'.repeat(10) + sequence.slice(110) + sequence.slice(0, 100)
     );
   });

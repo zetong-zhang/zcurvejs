@@ -5,6 +5,13 @@
 
 (function (global) {
   const LINE = 60;
+  const MIN_IMAGE_SCALE = 3;
+  const IMAGE_WATERMARK = 'ZCURVEDB · tubic.tju.edu.cn/zcurve';
+
+  function imagePixelRatio(devicePixelRatio = 1) {
+    const device = Number(devicePixelRatio);
+    return Math.max(MIN_IMAGE_SCALE, Number.isFinite(device) && device > 0 ? device : 1);
+  }
 
   function safeName(value) {
     return String(value || 'sequence').replace(/[^A-Za-z0-9._-]/g, '_');
@@ -176,7 +183,10 @@
     curveTextChunks,
     fastaText,
     gff3Text,
+    imagePixelRatio,
+    IMAGE_WATERMARK,
     islandCsv,
+    MIN_IMAGE_SCALE,
     safeName
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

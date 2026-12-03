@@ -781,7 +781,9 @@
     const canvas = state.canvas;
     if (!canvas) return;
     const context = state.context;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = window.ZCurveExports?.pixelRatio
+      ? window.ZCurveExports.pixelRatio()
+      : window.devicePixelRatio || 1;
     const rect = canvas.parentElement.getBoundingClientRect();
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
@@ -1256,7 +1258,11 @@
 
     $('plot3d-save').addEventListener('click', () => {
       if (window.ZCurveExports) {
-        window.ZCurveExports.png([canvas], 'zcurvedb-3d.png');
+        window.ZCurveExports.png(
+          [canvas],
+          'zcurvedb-3d.png',
+          { render, restore: render }
+        ).catch((error) => setStatus('Could not save figure: ' + error.message, true));
       }
     });
 

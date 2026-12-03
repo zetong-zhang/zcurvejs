@@ -120,7 +120,7 @@ describe('the version', () => {
     );
     const match = header.match(/ZCURVE_VERSION_STRING\s+"([^"]+)"/);
     assert.ok(match, 'ZCURVE_VERSION_STRING in version.hpp');
-    assert.equal(manifest.version, '0.0.2');
+    assert.equal(manifest.version, '0.0.3');
     assert.equal(match[1], '3.0.0');
     assert.equal(zcurvejs.version, '3.0.0');
   });
@@ -203,6 +203,106 @@ describe('the layout', () => {
       assert.ok(manifest.files.includes(entry), entry + ' is packed');
     }
     assert.equal(manifest.bin.zcurvejs, 'bin/zcurvejs.js');
+  });
+
+  it('keeps the current track layout when rotating or resetting', () => {
+    const source = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
+    assert.match(source, /rotation = null, preserveTracks = false/);
+    assert.match(source, /if \(!preserveTracks\) seedTracks\(\);/);
+    assert.match(
+      source,
+      /loadRecord\(rotation\.originalRecord, \{ preserveTracks: true \}\)/
+    );
+    assert.match(source, /loadRecord\(rotated, \{\s*preserveTracks: true,/);
+    assert.match(source, /track\.island\.calculated = true/);
+    assert.match(source, /refreshIslands\.map/);
+    assert.match(source, /track-rotate-min/);
+    assert.match(source, /track-rotate-max/);
+    assert.match(source, /async function rotateToTrackExtremum/);
+    const extrema = source.slice(
+      source.indexOf('function drawTrackExtrema'),
+      source.indexOf('function drawVPoints')
+    );
+    assert.ok(extrema.length > 0);
+    assert.match(extrema, /context\.arc\(/);
+    assert.doesNotMatch(extrema, /context\.moveTo\(/);
+  });
+
+  it('keeps original coordinates on rotated database plots', () => {
+    const source = fs.readFileSync(path.join(ROOT, 'web', 'database.js'), 'utf8');
+    assert.match(source, /ZCurveRotation\.originalCoordinate\(/);
+    assert.match(source, /ZCurveRotation\.originalCoordinateSegments\(/);
+    assert.match(source, /Original position in /);
+    assert.match(source, /formatDisplayedLocalRange\(baseStart - origin, baseEnd - origin\)/);
+    assert.match(source, /join\(' ∪ '\)/);
+    assert.match(source, /Refreshing islands after rotation/);
+    assert.match(source, /if \(refreshIslands\) loadIslands\(record, \{ refresh: true \}\)/);
+    assert.match(source, /rotations: Object\.create\(null\)/);
+    assert.match(source, /rememberedRotationOffsets\(\)/);
+    assert.match(source, /state\.rotation = state\.rotations\[chosen\.name\] \|\| null/);
+    assert.match(source, /function customRotationApplicable/);
+    assert.match(source, /hasRecord: rotationApplicable/);
+    assert.doesNotMatch(source, /points && target === 'custom' && !customPosition/);
+    assert.doesNotMatch(source, /displayOriginPosition/);
+    assert.doesNotMatch(source, /displayPosition\(candidate/);
+    assert.match(source, /markerVisible: \{ origin: true, turns: true \}/);
+    assert.match(source, /mark\.hidden = state\.markerVisible\.origin === false/);
+    assert.match(source, /mark\.hidden = state\.markerVisible\.turns === false/);
+    assert.match(source, /function syncMarkerLegend/);
+    assert.match(source, /function setMarkerPlotRange/);
+    assert.match(source, /wrap\.clientHeight - AXIS\.top - AXIS\.bottom/);
+    assert.match(source, /islandKindVisible/);
+    assert.match(source, /function syncIslandKindLegend/);
+    assert.match(source, /state\.islandKindVisible\[island\.kind\] !== false/);
+  });
+
+  it('shows plot windows as mathematical intervals', () => {
+    const source = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
+    assert.match(source, /'View ' \+ displayedCoordinateRange/);
+    assert.match(source, /join\(' ∪ '\)/);
+    assert.match(source, /'\[' \+ formatBases\(start\) \+ ', ' \+ formatBases\(end\) \+ '\]'/);
+  });
+
+  it('redraws every image export at high resolution', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
+    const database = fs.readFileSync(path.join(ROOT, 'web', 'database.js'), 'utf8');
+    const plot3d = fs.readFileSync(path.join(ROOT, 'web', 'plot3d.js'), 'utf8');
+    assert.match(app, /pixelRatio: drawingPixelRatio/);
+    for (const source of [database, plot3d]) {
+      assert.match(source, /ZCurveExports\??\.pixelRatio/);
+    }
+    assert.match(app, /imagePixelRatio\(window\.devicePixelRatio\)/);
+    assert.match(app, /ZCurvePlotExport\.IMAGE_WATERMARK/);
+    assert.match(app, /fillText\('ZCURVEDB', 0, 0\)/);
+    assert.match(app, /overlay = null/);
+    assert.match(app, /extraHeight = 0/);
+    assert.match(app, /drawExtra = null/);
+    assert.match(app, /render: redraw,\s*restore: redraw/);
+    assert.match(app, /function drawPlotterLegend/);
+    assert.match(app, /drawExtra: \(context, area\) => drawPlotterLegend/);
+    assert.match(database, /overlay: \(context, area\) => drawDatabasePlotOverlay/);
+    assert.match(database, /extraHeight: legendHeight/);
+    assert.match(database, /drawExtra: \(context, area\) =>/);
+    assert.match(database, /function drawDatabaseLegend/);
+    const plotterLegend = app.slice(
+      app.indexOf('function drawPlotterLegend'),
+      app.indexOf('window.ZCurveExports')
+    );
+    const databaseLegend = database.slice(
+      database.indexOf('function drawDatabaseLegend'),
+      database.indexOf('// The origin and V-turn markers')
+    );
+    assert.doesNotMatch(plotterLegend, /fillRect\(0, 0, width, 1\)/);
+    assert.doesNotMatch(databaseLegend, /fillRect\(0, 0, width, 1\)/);
+    assert.match(database, /querySelectorAll\('\.db-origin, \.db-v-turn'\)/);
+    assert.match(database, /getComputedStyle\(element\)/);
+    assert.match(app, /\[plotCanvas\],\s*'zcurvedb-plot\.png'/);
+    assert.doesNotMatch(
+      app,
+      /\[plotCanvas,\s*track\s*&&\s*!track\.hidden\s*\?\s*\$\('feature-canvas'\)\s*:\s*null\]/
+    );
+    assert.match(database, /render: redraw,\s*restore: redraw/);
+    assert.match(plot3d, /\{ render, restore: render \}/);
   });
 
   it('ships only the documentation meant for users', () => {
@@ -412,7 +512,12 @@ describe('the layout', () => {
     assert.match(source, /SECONDARY_AXIS_TITLE_OFFSET = 45/);
     assert.match(source, /async function rotateDatabase\(\)/);
     assert.match(source, /function updateDatabaseRotation\(\)/);
-    assert.match(source, /function databaseRotationApplicable\(\)/);
+    assert.match(source, /function vRotationApplicable\(\)/);
+    assert.match(source, /function customRotationApplicable\(\)/);
+    assert.match(source, /const predictedOrigins = orifinderarch\.configured/);
+    assert.match(source, /const originCandidates = curatedOrigins \+ predictedOrigins/);
+    assert.match(source, /' curated'\)/);
+    assert.match(source, /' predicted'\)/);
     assert.match(source, /rotation: state\.rotation\.offset/);
     assert.match(source, /function buildPlotActionGroups\(\)/);
     assert.match(source, /function saveDatabasePlot\(index\)/);

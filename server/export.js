@@ -68,9 +68,15 @@ function writeFasta(res, record, detail, packedPath, options = {}) {
   let replicons = (detail && detail.replicons) || [
     { name: record.accession, offset: 0, length: record.length, topology: '', molecule: '' }
   ];
-  const rotated =
+  const perReplicon =
+    options.rotations &&
+    typeof options.rotations === 'object' &&
+    !Array.isArray(options.rotations)
+      ? options.rotations
+      : null;
+  const legacyRotated =
     Number.isInteger(options.rotation) && options.rotation % Math.max(1, record.length) !== 0;
-  if (rotated) {
+  if (legacyRotated && !perReplicon) {
     const wanted = String(options.replicon || '');
     replicons = replicons.filter((replicon) => !wanted || replicon.name === wanted);
   }
@@ -83,9 +89,16 @@ function writeFasta(res, record, detail, packedPath, options = {}) {
 
   const organism = record.organism || record.accession;
   for (const replicon of replicons) {
-    const shift = rotated
-      ? ((options.rotation % replicon.length) + replicon.length) % replicon.length
+    const rotation =
+      perReplicon && Object.prototype.hasOwnProperty.call(perReplicon, replicon.name)
+        ? perReplicon[replicon.name]
+        : legacyRotated
+          ? options.rotation
+          : null;
+    const shift = Number.isInteger(rotation)
+      ? ((rotation % replicon.length) + replicon.length) % replicon.length
       : 0;
+    const rotated = shift !== 0;
     const split = replicon.length - shift;
     const topology = replicon.topology ? ' ' + replicon.topology : '';
     res.write('>' + record.accession + ' ' + organism +
@@ -120,6 +133,12 @@ function gff3Text(record, detail, features, options = {}) {
   const lines = ['##gff-version 3'];
   lines.push('# ' + (record.organism || record.accession) + ' (' + record.accession + ')');
   const replicons = (detail && detail.replicons) || [];
+  const rotations =
+    options.rotations &&
+    typeof options.rotations === 'object' &&
+    !Array.isArray(options.rotations)
+      ? options.rotations
+      : null;
   features = features || [];
 
   let counter = 0;
@@ -137,7 +156,11 @@ function gff3Text(record, detail, features, options = {}) {
     if (qualifiers.gene) attributes.push('gene=' + clean(qualifiers.gene));
     if (qualifiers.product) attributes.push('product=' + clean(qualifiers.product));
     let intervals = feature.intervals;
-    if (Number.isInteger(options.rotation)) {
+    const rotation =
+      rotations && Object.prototype.hasOwnProperty.call(rotations, replicon.name)
+        ? rotations[replicon.name]
+        : options.rotation;
+    if (Number.isInteger(rotation) && rotation !== 0) {
       const rotatedFeature = rotateFeature(
         {
           start: Math.min(...feature.intervals.map(([from]) => from - 1)),
@@ -146,7 +169,7 @@ function gff3Text(record, detail, features, options = {}) {
           segments: feature.intervals.map(([from, to]) => [from - 1, to]),
           strand: feature.strand
         },
-        options.rotation,
+        rotation,
         replicon.length
       );
       intervals = rotatedFeature.segments.map(([from, to]) => [from + 1, to]);

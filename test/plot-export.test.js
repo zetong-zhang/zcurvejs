@@ -10,11 +10,23 @@ const {
   curveRows,
   fastaText,
   gff3Text,
+  IMAGE_WATERMARK,
+  imagePixelRatio,
   islandCsv,
   safeName
 } = require('../web/plot-export');
 
 describe('Plotter exports', () => {
+  it('renders exported images at no less than three times CSS resolution', () => {
+    assert.equal(imagePixelRatio(1), 3);
+    assert.equal(imagePixelRatio(2), 3);
+    assert.equal(imagePixelRatio(4), 4);
+  });
+
+  it('identifies the public resource in every exported image', () => {
+    assert.equal(IMAGE_WATERMARK, 'ZCURVEDB · tubic.tju.edu.cn/zcurve');
+  });
+
   it('writes the current rotated sequence as wrapped FASTA', () => {
     const record = {
       accession: 'NC_TEST.1',

@@ -200,6 +200,11 @@ describe('the page', () => {
     assert.match(html, /id="db-islands-filter-reset"/);
     assert.match(html, /<th class="num">GC content<\/th>/);
     assert.match(html, /data-component="7"[^>]*>.*Segment GC content/s);
+    assert.match(html, /data-marker="origin"[^>]*>.*oriC/s);
+    assert.match(html, /data-marker="turns"[^>]*>.*pORI \/ pTER/s);
+    assert.match(html, /data-island-band="AT-rich"[^>]*>.*AT-rich/s);
+    assert.match(html, /data-island-band="GC-rich"[^>]*>.*GC-rich/s);
+    assert.match(html, /data-island-band="CpG-rich"[^>]*>.*CpG-rich/s);
     assert.match(html, /class="db-cpg-segment-legend"[^>]*hidden/);
     for (const figure of [0, 1, 2]) {
       assert.match(html, new RegExp('data-plot-actions="' + figure + '"'));
@@ -225,6 +230,14 @@ describe('the page', () => {
     ]) {
       assert.match(html, new RegExp('id="' + id + '"'), id + ' is on the database landing page');
     }
+    assert.match(html, /<label>Database entries<\/label>/);
+    assert.match(html, /<label>Total sequence length<\/label>/);
+    assert.match(html, /<label>Stored features<\/label>/);
+    assert.match(html, /<span>Complete-level entries<\/span>/);
+    assert.match(html, /<span>Annotated entries<\/span>/);
+    assert.match(html, /<span>Replication origin candidates<\/span>/);
+    assert.doesNotMatch(html, /<span>DoriC oriC candidates<\/span>/);
+    assert.match(html, /<span>V-shaped entries<\/span>/);
     assert.match(html, /id="db-other-cards"/, 'viral, plasmid and organelle records share one catalogue');
     assert.match(html, /<th>Host sequence<\/th>/, 'each island names its host sequence');
     assert.match(html, /class="db-legend-toggle"/, 'database legends toggle their curves');

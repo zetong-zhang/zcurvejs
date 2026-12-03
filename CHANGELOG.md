@@ -6,6 +6,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/). While the
 version is below 1.0 the public API may change between minor releases.
 
+## [0.0.3] - 2026-12-03
+
+### Added and changed
+
+* **Database records now retain rotation independently for every sequence.**
+  Custom rotation is available for any loaded sequence, while Origin and
+  Terminus remain tied to confirmed prokaryotic V-shapes. FASTA and GFF3
+  downloads apply each sequence's remembered orientation.
+
+* **Database charts and downloads reflect the displayed state.** Legends toggle
+  curves, origin markers and island bands; exported figures use at least three
+  times CSS resolution and include visible markers, legends and the ZCURVEDB
+  watermark. Rotated plots retain original genomic coordinates.
+
+* **Missing sequence topology is completed from authoritative NCBI records.**
+  The optional topology table fills only absent values, preserves deposited
+  topology and contributes topology status to the database API.
+
+* **Plotter tracks expose extrema and preserve their layout through rotation.**
+  Each track marks its displayed minimum and maximum with points and can rotate
+  to either position. Rotation and reset retain every track and refresh existing
+  island results.
+
+* **Database landing statistics use source-neutral collection terms.** Records,
+  sequence length, stored features, complete and annotated entries, replication
+  origin candidates and V-shaped entries now use consistent terminology and
+  percentages.
+
+* **The guides and screenshots match the current interfaces.** Documentation
+  generation is synchronized with the Plotter, database and export changes.
+
 ## [0.0.2] - 2026-12-01
 
 ### Added and changed
@@ -128,7 +159,7 @@ version is below 1.0 the public API may change between minor releases.
   Origin** Plotter action moves the pORI base to position 1, recomputes the
   curves, and shifts every GenBank or database annotation into the rotated
   coordinate system while preserving features that cross the new origin. The
-  button then becomes **Reset rotation**, restoring the original sequence and
+  button then becomes **Reset**, restoring the original sequence and
   annotation coordinates.
 
 * **The Plotter download menu exports curves and rotated records.** It offers an

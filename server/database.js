@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const topology = require('./topology');
 
 const DEFAULT_ROOT = process.env.ZCURVE_DB || 'D:/ZcurveDB_DB';
 const NOTE =
@@ -354,6 +355,10 @@ function detail(accession) {
     }
   }
 
+  value = {
+    ...value,
+    replicons: topology.apply(root(), name, value.replicons || [])
+  };
   detailCache.set(name, value);
   while (detailCache.size > DETAIL_LIMIT) detailCache.delete(detailCache.keys().next().value);
   return value;

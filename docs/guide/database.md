@@ -22,7 +22,7 @@ species.
 
 ## Record page
 
-![The Escherichia coli K-12 MG1655 record, including its summary, V-shape result, pORI/pTER markers and linked DoriC origin.](img/docs/database-record.png)
+![The Escherichia coli K-12 MG1655 record, including its V-shape components, pORI/pTER markers and DoriC origin label.](img/docs/database-record.png)
 
 ### Summary and annotations
 
@@ -39,7 +39,8 @@ figures so that each has an appropriate scale and range.
 
 Hovering shows values at the same base across the visible curves. Drag to select
 and zoom to a genomic interval, or double-click to restore the complete
-molecule. Legend entries independently show or hide curves and overlays.
+molecule. Legend entries independently show or hide curves, `oriC` markers and
+the `pORI / pTER` markers.
 
 ### Sequence selection and rotation
 
@@ -47,7 +48,11 @@ Assemblies with multiple replicons provide a sequence selector with accession
 names. The selected replicon can be rotated to pORI, pTER or a custom position.
 For prokaryotic sequences, rotation is available whenever the sequence can be
 meaningfully repositioned. Curves, annotations, gaps, DoriC origins and island
-coordinates are transformed together.
+coordinates are transformed together. The plots retain the original coordinate
+frame, displaying wrapped windows as interval unions.
+
+Rotation is remembered separately for every sequence in a multi-replicon
+assembly. Switching away and back restores that sequence's previous orientation.
 
 ## Islands
 
@@ -92,11 +97,15 @@ to the mapped origin record.
 The record page exports:
 
 - plotted figures;
-- the selected or rotated sequence as FASTA;
-- annotations as GFF3;
+- every sequence in the assembly as FASTA, using each sequence's remembered
+  rotation;
+- annotations as GFF3, with each sequence rotated independently;
 - island coordinates as CSV;
 - filtered genome lists as CSV.
 
 Stored sequences and annotations are downloaded on demand. Curve traces and
 derived indexes are not treated as source data; they are recomputed or cached
 beside the database.
+
+Plotted figures are exported at increased resolution and include a ZCURVEDB
+watermark and the public resource address.

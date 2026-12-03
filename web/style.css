@@ -1494,6 +1494,17 @@ table.matrix tbody tr:hover td {
   color: #c92a2a;
 }
 
+.track-extrema-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.track-extrema-actions .button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
 .icon-button {
   width: 26px;
   height: 26px;

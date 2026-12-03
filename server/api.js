@@ -12,6 +12,7 @@ const cpgIndex = require('./cpg-index');
 const repliconRoles = require('./replicon-roles');
 const doric = require('./doric');
 const orifinderarch = require('./orifinderarch');
+const topology = require('./topology');
 const exporter = require('./export');
 const islandCache = require('./island-cache');
 const { gcSegments } = require('./island-segments');
@@ -201,6 +202,30 @@ function integer(value, name, fallback) {
     throw new HttpError(400, name + ' must be an integer');
   }
   return parsed;
+}
+
+function rotationOffsets(value) {
+  if (value === undefined || value === null || value === '') return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new HttpError(400, 'rotations must be a JSON object');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new HttpError(400, 'rotations must be a JSON object');
+  }
+  const out = {};
+  for (const [name, offset] of Object.entries(parsed)) {
+    const key = String(name).trim();
+    if (!key) continue;
+    const value = Number(offset);
+    if (!Number.isInteger(value)) {
+      throw new HttpError(400, 'rotation for ' + key + ' must be an integer');
+    }
+    if (value !== 0) out[key] = value;
+  }
+  return out;
 }
 
 function boolean(value, name, fallback) {
@@ -765,6 +790,7 @@ function createApi(store) {
         ...status,
         doric: doric.status(database.root()),
         orifinderarch: orifinderarch.status(database.root()),
+        topology: topology.status(database.root()),
         islands: islandCache.status(database.root())
       });
     },
@@ -1306,7 +1332,8 @@ function createApi(store) {
             replicon: String(parsed.searchParams.get('replicon') || '').trim(),
             rotation: parsed.searchParams.has('rotation')
               ? integer(parsed.searchParams.get('rotation'), 'rotation', 0)
-              : undefined
+              : undefined,
+            rotations: rotationOffsets(parsed.searchParams.get('rotations'))
           };
           if (format === 'fasta') {
             exporter.writeFasta(

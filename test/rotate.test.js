@@ -9,6 +9,8 @@ const {
   rotateFeature,
   rotateRecord,
   rotationButtonState,
+  originalCoordinate,
+  originalCoordinateSegments,
   rotationPoints,
   rotationTargetOffset,
   shiftPoints
@@ -140,7 +142,7 @@ describe('the rotation targets', () => {
       }),
       {
         disabled: false,
-        label: 'Reset rotation',
+        label: 'Reset',
         title: 'Restore the original sequence orientation and annotation coordinates'
       }
     );
@@ -155,5 +157,26 @@ describe('the rotation targets', () => {
       }).label,
       'Rotate'
     );
+  });
+});
+
+describe('the original coordinate frame', () => {
+  it('maps the rotated display order back to one-based original coordinates', () => {
+    assert.equal(originalCoordinate(0, 1000, 100), 101);
+    assert.equal(originalCoordinate(899, 1000, 100), 1000);
+    assert.equal(originalCoordinate(900, 1000, 100), 1);
+    assert.equal(originalCoordinate(999, 1000, 100), 100);
+  });
+
+  it('splits coordinate ranges where the rotated sequence wraps', () => {
+    assert.deepEqual(originalCoordinateSegments(0, 1000, 1000, 100), [
+      [101, 1000],
+      [1, 100]
+    ]);
+    assert.deepEqual(originalCoordinateSegments(850, 950, 1000, 100), [
+      [951, 1000],
+      [1, 50]
+    ]);
+    assert.deepEqual(originalCoordinateSegments(50, 150, 1000, 100), [[151, 250]]);
   });
 });

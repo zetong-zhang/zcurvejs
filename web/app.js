@@ -83,6 +83,11 @@ const plotter = {
 
 const plotCanvas = document.getElementById('plot');
 const plotContext = plotCanvas ? plotCanvas.getContext('2d') : null;
+let pngExportRatio = null;
+
+function drawingPixelRatio() {
+  return pngExportRatio || window.devicePixelRatio || 1;
+}
 
 const encoder = { session: null, meta: null, result: null, generation: 0 };
 
@@ -112,6 +117,30 @@ function formatBases(value) {
   if (value >= 1e6) return (value / 1e6).toFixed(value >= 1e7 ? 1 : 2) + ' Mb';
   if (value >= 1e3) return (value / 1e3).toFixed(value >= 1e4 ? 0 : 1) + ' kb';
   return String(Math.round(value));
+}
+
+function displayedCoordinate(index) {
+  if (!plotter.rotation || !plotter.meta) return null;
+  return window.ZCurveRotation.originalCoordinate(
+    index,
+    plotter.meta.length,
+    plotter.rotation.offset
+  );
+}
+
+function displayedCoordinateRange(start, end) {
+  if (!plotter.rotation || !plotter.meta) {
+    return '[' + formatBases(start) + ', ' + formatBases(end) + ']';
+  }
+  const ranges = window.ZCurveRotation.originalCoordinateSegments(
+    start,
+    end,
+    plotter.meta.length,
+    plotter.rotation.offset
+  );
+  return ranges
+    .map(([from, to]) => '[' + formatBases(from) + ', ' + formatBases(to) + ']')
+    .join(' ∪ ');
 }
 
 function setStatus(text, isError = false) {
@@ -224,6 +253,10 @@ function trackTemplate(track) {
     '<select class="track-component" aria-label="Component">' + options + '</select>' +
     '<label class="checkbox"><input type="checkbox" class="track-prime" /><span>Prime</span></label>' +
     '<label class="checkbox"><input type="checkbox" class="track-flip" /><span>Flip Y</span></label>' +
+    '<span class="track-extrema-actions">' +
+    '<button class="button button-ghost track-rotate-min" disabled>Rotate to min</button>' +
+    '<button class="button button-ghost track-rotate-max" disabled>Rotate to max</button>' +
+    '</span>' +
     '<span class="track-summary"></span>' +
     '<button class="icon-button track-remove" title="Remove this track">×</button>' +
     '</header>' +
@@ -326,11 +359,13 @@ function addTrack(component = 0, prime = false) {
       minR: islandDefaults.minR,
       result: [],
       visible: true,
+      calculated: false,
       request: 0,
       kind: null
     },
     values: null,
     stats: null,
+    extrema: null,
     visible: true
   };
   buildTrack(track);
@@ -381,6 +416,16 @@ function buildTrack(track) {
   });
   element.querySelector('.track-flip').addEventListener('change', (event) => {
     setTrackFlip(track, event.target.checked);
+  });
+  element.querySelector('.track-rotate-min').addEventListener('click', () => {
+    rotateToTrackExtremum(track, 'min').catch((error) =>
+      setStatus(error.message, true)
+    );
+  });
+  element.querySelector('.track-rotate-max').addEventListener('click', () => {
+    rotateToTrackExtremum(track, 'max').catch((error) =>
+      setStatus(error.message, true)
+    );
   });
 
   // logarithmic island window
@@ -521,9 +566,11 @@ function islandKindFor(component, flip) {
 function setTrackFlip(track, flip) {
   track.flip = Boolean(flip);
   track.element.querySelector('.track-flip').checked = track.flip;
+  track.extrema = null;
   discardIslandResults(track);
   track.element.querySelector('.track-summary').textContent =
     track.flip ? 'Flipped: search finds falling stretches' : 'Not flipped';
+  updateTrackExtremaControls(track);
   draw();
 }
 
@@ -631,6 +678,8 @@ async function refreshTrack(track) {
   const summary = track.element.querySelector('.track-summary');
   track.values = null;
   track.stats = null;
+  track.extrema = null;
+  updateTrackExtremaControls(track);
   summary.textContent = 'Loading…';
   summary.classList.remove('error');
   try {
@@ -638,6 +687,8 @@ async function refreshTrack(track) {
     if (generation !== plotter.generation) return;  // cleaned or reloaded meanwhile
     track.values = values;
     track.stats = stats;
+    track.extrema = null;
+    updateTrackExtremaControls(track);
     if (!plotter.view) {
       plotter.view = { start: 0, end: track.stats.length };
       updateViewLabel();
@@ -651,6 +702,8 @@ async function refreshTrack(track) {
     if (generation !== plotter.generation) return;
     track.values = null;
     track.stats = null;
+    track.extrema = null;
+    updateTrackExtremaControls(track);
     summary.textContent = error.message;
     summary.classList.add('error');
     renderLegend();
@@ -685,6 +738,7 @@ async function findIslands(track) {
   if (generation !== plotter.generation || request !== track.island.request) return;
   track.island.result = result.islands;
   track.island.visible = true;
+  track.island.calculated = true;
   track.island.kind = islandKindFor(component, flip);
   renderTrackResults(track);
   renderLegend();
@@ -699,6 +753,7 @@ function discardIslandResults(track) {
   track.island.request++;
   track.island.result = [];
   track.island.visible = true;
+  track.island.calculated = false;
   track.island.kind = null;
   renderTrackResults(track);
   renderLegend();
@@ -738,6 +793,40 @@ function renderTrackResults(track) {
 function trackValue(track, index) {
   const value = track.values[index];
   return track.flip ? -value : value;
+}
+
+function trackExtrema(track) {
+  if (track.extrema) return track.extrema;
+  if (!track.values || !track.values.length) return null;
+  let min = null;
+  let max = null;
+  for (let index = 0; index < track.values.length; index++) {
+    const value = trackValue(track, index);
+    if (!Number.isFinite(value)) continue;
+    if (!min || value < min.value) min = { index, value };
+    if (!max || value > max.value) max = { index, value };
+  }
+  track.extrema = min && max ? { min, max } : null;
+  return track.extrema;
+}
+
+function updateTrackExtremaControls(track) {
+  const minButton = track.element.querySelector('.track-rotate-min');
+  const maxButton = track.element.querySelector('.track-rotate-max');
+  if (!minButton || !maxButton) return;
+  const extrema = trackExtrema(track);
+  const distinct = Boolean(
+    extrema && extrema.min.value !== extrema.max.value
+  );
+  for (const [button, kind] of [
+    [minButton, 'minimum'],
+    [maxButton, 'maximum']
+  ]) {
+    button.disabled = !distinct;
+    button.title = distinct
+      ? 'Rotate the sequence so its track ' + kind + ' becomes base 1'
+      : 'This curve has no distinct ' + kind;
+  }
 }
 
 function visibleRange() {
@@ -831,7 +920,7 @@ function draw() {
 function drawInner() {
   if (!plotContext) return;
   const canvas = plotCanvas;
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = drawingPixelRatio();
   const rect = canvas.parentElement.getBoundingClientRect();
   const width = Math.max(1, rect.width);
   const height = Math.max(1, rect.height);
@@ -947,9 +1036,19 @@ function drawInner() {
   // ---- the base axis: round positions, ticks, labels
   const xTicks = niceTicks(range.start, range.end, Math.max(3, Math.round(plotWidth / 120)));
   const xStep = xTicks.length > 1 ? xTicks[1] - xTicks[0] : 1;
+  if (plotter.rotation && plotter.meta) {
+    const boundary =
+      (plotter.meta.length - plotter.rotation.offset) % plotter.meta.length;
+    if (boundary > range.start && boundary < range.end) {
+      xTicks.push(boundary);
+      xTicks.sort((left, right) => left - right);
+    }
+  }
   const drawn = new Set();
   for (const raw of xTicks) {
-    const value = Math.round(raw);
+    const value = raw >= range.end
+      ? Math.max(range.start, range.end - 1)
+      : Math.floor(raw);
     if (value < range.start || value > range.end || drawn.has(value)) continue;
     drawn.add(value);
 
@@ -971,7 +1070,12 @@ function drawInner() {
     context.textBaseline = 'top';
     if (x < PAD.left + 24) context.textAlign = 'left';
     else if (x > plotRight - 24) context.textAlign = 'right';
-    context.fillText(formatAxisPosition(value, xStep), x, PAD.top + plotHeight + 10);
+    const coordinate = displayedCoordinate(value);
+    context.fillText(
+      formatAxisPosition(coordinate === null ? value : coordinate, xStep),
+      x,
+      PAD.top + plotHeight + 10
+    );
   }
 
   // ---- the axes themselves
@@ -1009,7 +1113,11 @@ function drawInner() {
 
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
-  context.fillText('Base position (bp)', PAD.left + plotWidth / 2, height - 8);
+  context.fillText(
+    plotter.rotation ? 'Original base position (bp)' : 'Base position (bp)',
+    PAD.left + plotWidth / 2,
+    height - 8
+  );
 
   // islands first, under every curve; a wrapping island is drawn twice
   for (const track of plotter.tracks) {
@@ -1043,7 +1151,7 @@ function drawInner() {
   // envelope for the spread inside each pixel column, then a crisp line through
   // the middle of that spread. The envelope alone reads as hatching; the line
   // alone hides how much the column actually moves.
-  const columns = Math.max(1, Math.floor(plotWidth));
+  const columns = Math.max(1, Math.floor(plotWidth * ratio));
   const SAMPLES_PER_COLUMN = 32;
   const span = range.end - range.start;
   const columnShape = (track, column) => {
@@ -1095,7 +1203,7 @@ function drawInner() {
     for (let column = 0; column < columns; column++) {
       const shape = shapes[column];
       if (!shape) continue;
-      const x = PAD.left + column + 0.5;
+    const x = PAD.left + ((column + 0.5) / columns) * plotWidth;
       context.moveTo(x, valueY(shape.high));
       context.lineTo(x, valueY(shape.low));
     }
@@ -1114,7 +1222,7 @@ function drawInner() {
         started = false;
         continue;
       }
-      const x = PAD.left + column + 0.5;
+    const x = PAD.left + ((column + 0.5) / columns) * plotWidth;
       const y = valueY(shape.sample);
       if (started) context.lineTo(x, y);
       else {
@@ -1126,6 +1234,7 @@ function drawInner() {
   }
   context.restore();
 
+  drawTrackExtrema(context, xOf, yOf, yOfIndependent, range, plotRight);
   drawVPoints(context, xOf, range, plotHeight);
 
   if (plotter.hover) {
@@ -1149,6 +1258,71 @@ function drawInner() {
   }
 
   drawFeatures();
+}
+
+function drawTrackExtrema(context, xOf, yOf, yOfIndependent, range, plotRight) {
+  const labels = [];
+  for (const track of plotter.tracks) {
+    if (!track.visible || !track.values) continue;
+    const extrema = trackExtrema(track);
+    if (!extrema) continue;
+    const valueY = isIndependentTrack(track) ? yOfIndependent : yOf;
+    const same =
+      extrema.min.index === extrema.max.index &&
+      extrema.min.value === extrema.max.value;
+    const points = same
+      ? [{ index: extrema.min.index, value: extrema.min.value, kind: 'min/max' }]
+      : [
+          { ...extrema.min, kind: 'min' },
+          { ...extrema.max, kind: 'max' }
+        ];
+    for (const point of points) {
+      if (point.index < range.start || point.index >= range.end) continue;
+      const x = xOf(point.index);
+      const y = valueY(point.value);
+      const colour = COLORS[track.slot % COLORS.length];
+
+      context.save();
+      context.fillStyle = '#ffffff';
+      context.strokeStyle = colour;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(x, y, 5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = colour;
+      context.beginPath();
+      context.arc(x, y, 2, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+
+      labels.push({
+        x,
+        y,
+        colour,
+        text: 'T' + track.key + ' ' + point.kind,
+        above: point.kind !== 'min'
+      });
+    }
+  }
+
+  context.save();
+  context.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.textBaseline = 'middle';
+  for (const label of labels) {
+    const width = context.measureText(label.text).width + 8;
+    let left = label.x + 7;
+    if (left + width > plotRight - 2) left = label.x - width - 7;
+    left = Math.max(PAD.left + 2, left);
+    let top = label.y + (label.above ? -17 : 17);
+    top = Math.max(PAD.top + 7, Math.min(PAD.top + plotCanvas.clientHeight - 62, top));
+    context.fillStyle = 'rgba(255, 255, 255, 0.86)';
+    context.fillRect(left, top - 7, width, 14);
+    context.fillStyle = label.colour;
+    context.textAlign = 'left';
+    context.fillText(label.text, left + 4, top);
+  }
+  context.restore();
 }
 
 function drawVPoints(context, xOf, range, plotHeight) {
@@ -1240,7 +1414,7 @@ function updateViewLabel() {
   const node = $('view-status');
   if (!node) return;
   node.textContent = plotter.view
-    ? 'View ' + formatBases(plotter.view.start) + ' – ' + formatBases(plotter.view.end)
+    ? 'View ' + displayedCoordinateRange(plotter.view.start, plotter.view.end)
     : '';
 }
 
@@ -1276,7 +1450,7 @@ function drawFeatures() {
   const track = $('feature-track');
   if (!canvas || !track || track.hidden) return;
 
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = drawingPixelRatio();
   const rect = canvas.parentElement.getBoundingClientRect();
   const width = Math.max(1, rect.width);
 
@@ -1476,7 +1650,11 @@ async function loadRecord(record, options) {
   return openSession(backend.openRecord(record), record, options);
 }
 
-async function openSession(pending, sourceRecord, { rotation = null } = {}) {
+async function openSession(
+  pending,
+  sourceRecord,
+  { rotation = null, preserveTracks = false } = {}
+) {
   setStatus('opening…');
   const generation = ++plotter.generation;  // whatever was loading is stale now
   const session = await pending;
@@ -1495,6 +1673,9 @@ async function openSession(pending, sourceRecord, { rotation = null } = {}) {
   $('meta').hidden = false;
   renderGenomeInfo(meta);
 
+  const refreshIslands = preserveTracks
+    ? plotter.tracks.filter((track) => track.island.calculated)
+    : [];
   const extra = [];
   if (meta.counts.N) extra.push(numberFormat.format(meta.counts.N) + ' N');
   if (meta.counts.other) extra.push(numberFormat.format(meta.counts.other) + ' other');
@@ -1504,16 +1685,26 @@ async function openSession(pending, sourceRecord, { rotation = null } = {}) {
       (extra.length ? ' · ' + extra.join(' · ') : '')
   );
 
-  seedTracks();
+  // A rotation changes coordinates, not the user's track layout. Keep the
+  // selected components and their display/island settings, but discard cached
+  // values and island coordinates because both depend on the previous origin.
+  if (!preserveTracks) seedTracks();
   syncCdsSkewOptions();
   for (const track of plotter.tracks) {
     track.values = null;
     track.stats = null;
-    track.island.result = [];
-    track.island.visible = true;
-    renderTrackResults(track);
+    discardIslandResults(track);
   }
   await Promise.all(plotter.tracks.map((track) => refreshTrack(track)));
+  await Promise.all(
+    refreshIslands.map((track) =>
+      findIslands(track).catch((error) => {
+        const summary = track.element.querySelector('.track-summary');
+        summary.textContent = error.message;
+        summary.classList.add('error');
+      })
+    )
+  );
   if (rotation && rotation.points) {
     plotter.points = rotation.points;
     plotter.assessing = false;
@@ -1715,8 +1906,55 @@ async function resetRotation() {
     return;
   }
   setStatus('Restoring the original sequence orientation…');
-  await loadRecord(rotation.originalRecord);
+  await loadRecord(rotation.originalRecord, { preserveTracks: true });
   setStatus('Original sequence orientation and annotation coordinates restored');
+}
+
+async function rotateToOffset(offset, { target = 'custom', label = 'Custom' } = {}) {
+  const record = plotter.record;
+  if (!record || !Number.isInteger(offset)) {
+    setStatus('Choose a valid rotation position', true);
+    return;
+  }
+  if (offset === 0) {
+    setStatus('The sequence already starts at that position');
+    return;
+  }
+
+  const length = record.sequence.length;
+  const originalBase = displayedCoordinate(offset) || offset + 1;
+  const previousRotation = plotter.rotation;
+  const originalRecord = previousRotation
+    ? previousRotation.originalRecord
+    : record;
+  const rotatedPoints = plotter.points
+    ? window.ZCurveRotation.shiftPoints(plotter.points, offset, length)
+    : null;
+  let rotated;
+  try {
+    rotated = window.ZCurveRotation.rotateRecord(record, offset);
+  } catch (error) {
+    setStatus(error.message, true);
+    return;
+  }
+
+  setStatus('Rotating sequence…');
+  await loadRecord(rotated, {
+    preserveTracks: true,
+    rotation: {
+      offset: previousRotation
+        ? (previousRotation.offset + offset) % length
+        : offset,
+      points: rotatedPoints,
+      originalRecord,
+      target,
+      customPosition: String(originalBase)
+    }
+  });
+  setStatus(
+    'Rotated to ' + label + ': original base ' + numberFormat.format(originalBase) +
+      ' is now base 1 · all annotations shifted'
+  );
 }
 
 async function rotateToTarget() {
@@ -1736,43 +1974,24 @@ async function rotateToTarget() {
     setStatus(selected.error || 'Choose a valid rotation position', true);
     return;
   }
-  if (selected.offset === 0) {
-    setStatus('The sequence already starts at that position');
-    return;
-  }
-
-  const length = record.sequence.length;
-  const offset = selected.offset;
-  const rotatedPoints = plotter.points
-    ? window.ZCurveRotation.shiftPoints(plotter.points, offset, length)
-    : null;
-  let rotated;
-  try {
-    rotated = window.ZCurveRotation.rotateRecord(record, offset);
-  } catch (error) {
-    setStatus(error.message, true);
-    return;
-  }
-
-  setStatus('Rotating sequence…');
-  await loadRecord(rotated, {
-    rotation: {
-      offset,
-      points: rotatedPoints,
-      originalRecord: record,
-      target,
-      customPosition: $('rotate-position').value
-    }
-  });
-  const targetName = target === 'origin'
+  const label = target === 'origin'
     ? 'origin (pORI)'
     : target === 'terminus'
       ? 'terminus (pTER)'
       : 'Custom';
-  setStatus(
-    'Rotated to ' + targetName + ': original base ' + numberFormat.format(offset + 1) +
-      ' is now base 1 · all annotations shifted'
-  );
+  await rotateToOffset(selected.offset, { target, label });
+}
+
+async function rotateToTrackExtremum(track, kind) {
+  const extrema = trackExtrema(track);
+  const point = extrema && extrema[kind];
+  if (!point) {
+    setStatus('This track has no ' + kind + ' to rotate to', true);
+    return;
+  }
+  await rotateToOffset(point.index, {
+    label: 'Track ' + track.key + ' ' + kind
+  });
 }
 
 // RY and MK are classified independently from their unprimed cumulative
@@ -1954,33 +2173,193 @@ function renderBasicStats(meta) {
 
 /* ---------------------------------------------------------------------- CSV */
 
-// A file the reader keeps: the canvases of one figure stacked, on white, at the
-// device pixel ratio they were drawn at.
-function downloadPng(canvases, name) {
+// A file the reader keeps: the canvases of one figure stacked, on white. Callers
+// provide render callbacks so every source is redrawn at the export resolution
+// instead of enlarging a screen-resolution bitmap.
+async function downloadPng(
+  canvases,
+  name,
+  {
+    render = null,
+    restore = null,
+    overlay = null,
+    extraHeight = 0,
+    drawExtra = null
+  } = {}
+) {
   const live = canvases.filter(Boolean);
   if (!live.length) return;
-  const width = Math.max(...live.map((canvas) => canvas.width));
-  const gap = Math.round(12 * (window.devicePixelRatio || 1));
-  const height = live.reduce((sum, canvas) => sum + canvas.height, 0) + gap * (live.length - 1);
-  const sheet = document.createElement('canvas');
-  sheet.width = width;
-  sheet.height = height;
-  const context = sheet.getContext('2d');
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, width, height);
-  let at = 0;
-  for (const canvas of live) {
-    context.drawImage(canvas, Math.round((width - canvas.width) / 2), at);
-    at += canvas.height + gap;
+  const previousRatio = pngExportRatio;
+  pngExportRatio = window.ZCurvePlotExport.imagePixelRatio(window.devicePixelRatio);
+  try {
+    if (render) await render();
+    const width = Math.max(...live.map((canvas) => canvas.width));
+    const gap = Math.round(12 * pngExportRatio);
+    const plotHeight =
+      live.reduce((sum, canvas) => sum + canvas.height, 0) + gap * (live.length - 1);
+    const extraPixels = Math.max(0, Math.round(Number(extraHeight) * pngExportRatio));
+    const contentHeight = plotHeight + extraPixels;
+    const footerHeight = Math.round(28 * pngExportRatio);
+    const height = contentHeight + footerHeight;
+    const sheet = document.createElement('canvas');
+    sheet.width = width;
+    sheet.height = height;
+    const context = sheet.getContext('2d');
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    let at = 0;
+    for (let index = 0; index < live.length; index++) {
+      const canvas = live[index];
+      const left = Math.round((width - canvas.width) / 2);
+      context.drawImage(canvas, left, at);
+      if (overlay) {
+        await overlay(context, {
+          canvas,
+          index,
+          x: left,
+          y: at,
+          width: canvas.width,
+          height: canvas.height,
+          pixelRatio: pngExportRatio
+        });
+      }
+      at += canvas.height + gap;
+    }
+    if (drawExtra) {
+      await drawExtra(context, {
+        x: 0,
+        y: plotHeight,
+        width,
+        height: extraPixels,
+        pixelRatio: pngExportRatio
+      });
+    }
+    const watermark = window.ZCurvePlotExport.IMAGE_WATERMARK;
+    context.save();
+    context.globalAlpha = 0.065;
+    context.fillStyle = '#0a2463';
+    context.font =
+      '700 ' + Math.round(42 * pngExportRatio) + 'px system-ui, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.translate(width / 2, plotHeight / 2);
+    context.rotate(-Math.PI / 6);
+    context.fillText('ZCURVEDB', 0, 0);
+    context.restore();
+
+    context.save();
+    context.strokeStyle = 'rgba(173, 181, 189, 0.55)';
+    context.beginPath();
+    context.moveTo(0, contentHeight + 0.5);
+    context.lineTo(width, contentHeight + 0.5);
+    context.stroke();
+    context.fillStyle = 'rgba(73, 80, 87, 0.82)';
+    context.font =
+      '600 ' + Math.round(11 * pngExportRatio) + 'px system-ui, sans-serif';
+    context.textAlign = 'right';
+    context.textBaseline = 'bottom';
+    context.fillText(
+      watermark,
+      width - Math.round(14 * pngExportRatio),
+      height - Math.round(8 * pngExportRatio)
+    );
+    context.restore();
+    const link = document.createElement('a');
+    link.href = sheet.toDataURL('image/png');
+    link.download = name;
+    link.click();
+  } finally {
+    pngExportRatio = previousRatio;
+    if (restore) await restore();
   }
-  const link = document.createElement('a');
-  link.href = sheet.toDataURL('image/png');
-  link.download = name;
-  link.click();
+}
+
+function drawPlotterLegend(context, area, legend) {
+  if (!legend || area.height <= 0) return;
+  const ratio = area.pixelRatio;
+  const width = area.width / ratio;
+  context.save();
+  context.translate(area.x, area.y);
+  context.scale(ratio, ratio);
+  let cursorX = 5;
+  let cursorY = 10;
+  let rowHeight = 18;
+  for (const button of legend.querySelectorAll('.legend-chip')) {
+    if (!button.getClientRects().length) continue;
+    const buttonRect = button.getBoundingClientRect();
+    const icon =
+      button.querySelector('.track-dot') ||
+      button.querySelector('.island-swatch') ||
+      button.querySelector('.vpoint-dot');
+    const iconRect = icon && icon.getBoundingClientRect();
+    if (cursorX > 5 && cursorX + buttonRect.width > width - 5) {
+      cursorX = 5;
+      cursorY += rowHeight + 7;
+    }
+    if (icon && iconRect) {
+      const iconStyle = window.getComputedStyle(icon);
+      const x = cursorX + iconRect.left - buttonRect.left;
+      const y = cursorY + (rowHeight - iconRect.height) / 2;
+      context.save();
+      context.globalAlpha = button.classList.contains('is-hidden')
+        ? 0.3
+        : Number(iconStyle.opacity) || 1;
+      if (icon.classList.contains('track-dot')) {
+        context.fillStyle = iconStyle.backgroundColor;
+        context.beginPath();
+        context.arc(
+          x + iconRect.width / 2,
+          y + iconRect.height / 2,
+          Math.min(iconRect.width, iconRect.height) / 2,
+          0,
+          Math.PI * 2
+        );
+        context.fill();
+      } else if (icon.classList.contains('island-swatch')) {
+        context.fillStyle = iconStyle.backgroundColor;
+        context.fillRect(x, y, iconRect.width, iconRect.height);
+        context.strokeStyle = iconStyle.borderTopColor;
+        context.setLineDash([2, 2]);
+        context.strokeRect(
+          x + 0.5,
+          y + 0.5,
+          iconRect.width - 1,
+          iconRect.height - 1
+        );
+      } else {
+        const colour = window.getComputedStyle(button).color;
+        context.strokeStyle = colour;
+        context.lineWidth = 2;
+        if (button.classList.contains('vpoint-ter')) context.setLineDash([3, 2]);
+        context.beginPath();
+        context.moveTo(x + iconRect.width / 2, y);
+        context.lineTo(x + iconRect.width / 2, y + iconRect.height);
+        context.stroke();
+      }
+      context.restore();
+    }
+    const buttonStyle = window.getComputedStyle(button);
+    context.fillStyle = buttonStyle.color;
+    context.font =
+      buttonStyle.fontWeight + ' ' + buttonStyle.fontSize + ' ' +
+      buttonStyle.fontFamily;
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    const textX =
+      cursorX +
+      (iconRect ? iconRect.left - buttonRect.left + iconRect.width + 7 : 5);
+    context.fillText(button.textContent.trim(), textX, cursorY + rowHeight / 2);
+    cursorX += buttonRect.width + 18;
+    rowHeight = Math.max(18, buttonRect.height);
+  }
+  context.restore();
 }
 
 window.ZCurveExports = {
   png: downloadPng,
+  pixelRatio: drawingPixelRatio,
   parts: (name, parts, type) => downloadParts(name, parts, type),
   text: (name, text, type) => download(name, text, type)
 };
@@ -2528,11 +2907,21 @@ function wire() {
       setStatus('Load a sequence first', true);
       return;
     }
-    const track = $('feature-track');
+    const legend = $('legend');
+    const legendHeight = legend
+      ? Math.ceil(legend.getBoundingClientRect().height) + 16
+      : 0;
+    const redraw = () => draw();
     window.ZCurveExports.png(
-      [plotCanvas, track && !track.hidden ? $('feature-canvas') : null],
-      'zcurvedb-plot.png'
-    );
+      [plotCanvas],
+      'zcurvedb-plot.png',
+      {
+        render: redraw,
+        restore: redraw,
+        extraHeight: legendHeight,
+        drawExtra: (context, area) => drawPlotterLegend(context, area, legend)
+      }
+    ).catch((error) => setStatus('Could not save figure: ' + error.message, true));
   });
 
   $('save-results').addEventListener('click', downloadPlotterResults);
@@ -2560,7 +2949,11 @@ function wire() {
     tooltip.hidden = false;
     tooltip.style.left = event.clientX - host.left + 'px';
     tooltip.style.top = event.clientY - host.top + 'px';
-    const lines = ['base ' + numberFormat.format(index)];
+    const coordinate = displayedCoordinate(index);
+    const lines = [
+      (coordinate === null ? 'base ' : 'original base ') +
+      numberFormat.format(coordinate === null ? index : coordinate)
+    ];
     for (const track of plotter.tracks) {
       if (!track.values || !track.visible) continue;
       lines.push(

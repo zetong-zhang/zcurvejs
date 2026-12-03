@@ -7,8 +7,6 @@ and the order of compositional changes as geometry.
 
 ![Plotter view of the E. coli example, showing several Z-curve tracks over the same base axis with islands and origin/terminus markers.](img/docs/plotter-example.png)
 
-![The Z-curve of the first 60 kb of the example genome projected onto the RY–MK plane. Each step follows one base, and the path returns near the origin when the local composition balances.](img/docs/zcurve-path.svg)
-
 ## Coordinates and disparities
 
 ### The three coordinates

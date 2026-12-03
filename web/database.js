@@ -61,6 +61,13 @@
     shapeSet: null,
     shapeChecked: false,
     rotation: null,
+    rotations: Object.create(null),
+    markerVisible: { origin: true, turns: true },
+    islandKindVisible: {
+      'AT-rich': true,
+      'GC-rich': true,
+      'CpG-rich': true
+    },
     booted: false,
     landing: {
       query: '',
@@ -533,19 +540,37 @@
       const accession = state.accession || 'figure';
       const figure = figures[index];
       if (!figure) return;
+      const legend = document.querySelector(
+        '.db-legend[data-figure="' + figure.index + '"]'
+      );
+      const legendHeight = legend
+        ? Math.ceil(legend.getBoundingClientRect().height) + 16
+        : 0;
+      const redraw = () =>
+        drawFigure(figure, accession);
       window.ZCurveExports.png(
         [document.getElementById(figure.canvas)],
-        'zcurvedb-' + accession + '-plot-' + (index + 1) + '.png'
-      );
+        'zcurvedb-' + accession + '-plot-' + (index + 1) + '.png',
+        {
+          render: redraw,
+          restore: redraw,
+          overlay: (context, area) => drawDatabasePlotOverlay(context, area, figure),
+          extraHeight: legendHeight,
+          drawExtra: (context, area) =>
+            drawDatabaseLegend(context, area, legend)
+        }
+      ).catch((error) => {
+        $('database-hint').textContent = 'Could not save figure: ' + error.message;
+      });
     }
 
     function downloadDatabaseFasta() {
       if (!state.accession) return;
       const link = document.createElement('a');
       const params = new URLSearchParams({ format: 'fasta' });
-      if (state.rotation) {
-        params.set('rotation', String(state.rotation.offset));
-        if (state.replicon?.name) params.set('replicon', state.replicon.name);
+      const rotations = rememberedRotationOffsets();
+      if (Object.keys(rotations).length) {
+        params.set('rotations', JSON.stringify(rotations));
       }
       link.href =
         'api/database/sequence/' + encodeURIComponent(state.accession) + '?' + params.toString();
@@ -557,9 +582,9 @@
       if (!state.accession) return;
       const link = document.createElement('a');
       const params = new URLSearchParams({ format: 'gff3' });
-      if (state.rotation) {
-        params.set('rotation', String(state.rotation.offset));
-        if (state.replicon?.name) params.set('replicon', state.replicon.name);
+      const rotations = rememberedRotationOffsets();
+      if (Object.keys(rotations).length) {
+        params.set('rotations', JSON.stringify(rotations));
       }
       link.href =
         'api/database/features/' + encodeURIComponent(state.accession) + '?' + params.toString();
@@ -729,19 +754,32 @@
     $('db-stat-complete').textContent = numberFormat.format(status.completeRecords || 0);
     $('db-stat-annotated').textContent = numberFormat.format(status.annotatedRecords || 0);
     $('db-stat-complete-note').textContent = status.genomes
-      ? ((100 * (status.completeRecords || 0)) / status.genomes).toFixed(1) + '% of all records'
-      : 'Share of all records';
+      ? ((100 * (status.completeRecords || 0)) / status.genomes).toFixed(1) + '% of all entries'
+      : 'Share of all entries';
     $('db-stat-annotated-note').textContent = status.genomes
-      ? ((100 * (status.annotatedRecords || 0)) / status.genomes).toFixed(1) + '% of all records'
-      : 'Records with stored features';
+      ? ((100 * (status.annotatedRecords || 0)) / status.genomes).toFixed(1) + '% of all entries'
+      : 'Entries with stored features';
 
     const doric = status.doric || {};
-    $('db-stat-origins').textContent = doric.configured
-      ? numberFormat.format(doric.origins || 0)
+    const orifinderarch = status.orifinderarch || {};
+    const curatedOrigins = doric.configured ? Number(doric.origins) || 0 : 0;
+    const predictedOrigins = orifinderarch.configured
+      ? Number(orifinderarch.candidates) || 0
+      : 0;
+    const originCandidates = curatedOrigins + predictedOrigins;
+    $('db-stat-origins').textContent = originCandidates
+      ? numberFormat.format(originCandidates)
       : '—';
-    $('db-stat-origins-note').textContent = doric.configured
-      ? numberFormat.format(doric.entries || 0) + ' mapped replicons'
-      : 'No origin map in this snapshot';
+    const originSources = [];
+    if (curatedOrigins) {
+      originSources.push(numberFormat.format(curatedOrigins) + ' curated');
+    }
+    if (predictedOrigins) {
+      originSources.push(numberFormat.format(predictedOrigins) + ' predicted');
+    }
+    $('db-stat-origins-note').textContent = originSources.length
+      ? originSources.join(' · ')
+      : 'No origin candidates in this snapshot';
 
     const shapes = status.vShape || {};
     const assessed = Number(shapes.assessed) || 0;
@@ -749,7 +787,7 @@
     $('db-stat-vshape').textContent = assessed ? numberFormat.format(vShaped) : '—';
     $('db-stat-vshape-share').textContent = assessed
       ? ((100 * vShaped) / assessed).toFixed(1) + '% of ' +
-        numberFormat.format(assessed) + ' assessed prokaryotic records'
+        numberFormat.format(assessed) + ' assessed prokaryotic entries'
       : 'No V-shape results in this snapshot';
 
     const snapshot = $('db-snapshot');
@@ -1317,14 +1355,6 @@
     // a curated origin belongs to a replicon, so it says which one
     for (const replicon of (record.doric && record.doric.replicons) || []) {
       if (!replicon.oriC || replicon.oriC.length < 2) continue;
-      const rotated = Boolean(
-        state.rotation && state.replicon && state.replicon.name === replicon.name
-      );
-      const displayOriginPosition = (position, oneBased = true) => {
-        if (!rotated) return position;
-        const zeroBased = oneBased ? position - 1 : position;
-        return rotatedPosition(zeroBased) + (oneBased ? 1 : 0);
-      };
       const origins = Array.isArray(replicon.origins) ? replicon.origins : [];
       const candidates = origins.length > 1
         ? ' · ' + origins.length + ' candidates'
@@ -1340,8 +1370,8 @@
             return (
               '<a href="' + href + '" target="_blank" rel="noopener">' +
               escape(origin.id) + '</a> ' +
-              numberFormat.format(displayOriginPosition(origin.start)) + '–' +
-              numberFormat.format(displayOriginPosition(origin.end)) +
+              numberFormat.format(origin.start) + '–' +
+              numberFormat.format(origin.end) +
               ' (' + escape(origin.evidenceLevel || '') + support + ')' +
               (origin.id === replicon.bestId ? ' · best' : '')
             );
@@ -1351,12 +1381,8 @@
       rows.push([
         'oriC (DoriC)',
         escape(replicon.name) + ' · ' +
-          numberFormat.format(
-            rotated ? rotatedPosition(replicon.oriC[0]) + 1 : replicon.oriC[0] + 1
-          ) + '–' +
-          numberFormat.format(
-            rotated ? rotatedPosition(replicon.oriC[1] - 1) + 1 : replicon.oriC[1]
-          ) +
+          numberFormat.format(replicon.oriC[0] + 1) + '–' +
+          numberFormat.format(replicon.oriC[1]) +
           ' bp' + candidates + spans
       ]);
     }
@@ -1364,11 +1390,6 @@
     // OriFinderArch contributions are computational predictions. They remain
     // a separate row so they are never presented as curated DoriC records.
     for (const replicon of (record.orifinderarch && record.orifinderarch.replicons) || []) {
-      const rotated = Boolean(
-        state.rotation && state.replicon && state.replicon.name === replicon.name
-      );
-      const displayPosition = (position) =>
-        rotated ? rotatedPosition(position - 1) + 1 : position;
       const candidates = Array.isArray(replicon.candidates) ? replicon.candidates : [];
       const summary = candidates.length
         ? ' · ' + candidates.length + (candidates.length === 1 ? ' candidate' : ' candidates')
@@ -1379,8 +1400,8 @@
             const support = [candidate.type, candidate.rip].filter(Boolean).join(' / ');
             return (
               '<span>P' + (index + 1) + ' ' +
-              numberFormat.format(displayPosition(candidate.start)) + '–' +
-              numberFormat.format(displayPosition(candidate.end)) +
+              numberFormat.format(candidate.start) + '–' +
+              numberFormat.format(candidate.end) +
               (candidate.wraps ? ' (wraps)' : '') +
               (support ? ' (' + escape(support) + ')' : '') +
               '</span>'
@@ -1420,6 +1441,7 @@
     state.shapeSet = null;
     state.shapeChecked = false;
     state.rotation = null;
+    state.rotations = Object.create(null);
     syncRotationControl('.database-rotate-target', 'origin');
     syncRotationControl('.database-rotate-position', '');
     updateDatabaseRotation();
@@ -1471,19 +1493,21 @@
   // The islands of one molecule come with the policy that applies to it: the
   // plotter defaults for a prokaryotic chromosome, otherwise a calibration. The
   // page prints the parameters so the figure can be reproduced.
-  async function loadIslands(record) {
+  async function loadIslands(record, { refresh = false } = {}) {
     const section = $('db-islands');
     const cpgSection = $('db-cpg-islands');
     if (!section || !record || !record.accession) return;
-    setIslandPanelExpanded(section, false);
-    if (cpgSection) setIslandPanelExpanded(cpgSection, false);
+    if (!refresh) {
+      setIslandPanelExpanded(section, false);
+      if (cpgSection) setIslandPanelExpanded(cpgSection, false);
+    }
     const request = ++state.islandRequest;
     const replicon = state.replicon || (record.repliconTable && record.repliconTable[0]) || null;
     const note = $('db-islands-note');
 
     section.hidden = false;
     if (cpgSection) cpgSection.hidden = false;
-    resetGcIslandFilter();
+    if (!refresh) resetGcIslandFilter();
     setIslandTableVisible('gc', false);
     setIslandTableVisible('cpg', false);
     state.islandSet = null;
@@ -1504,7 +1528,7 @@
       return;
     }
 
-    note.textContent = 'Reading the cache…';
+    note.textContent = refresh ? 'Refreshing islands after rotation…' : 'Reading the cache…';
     let data;
     try {
       const response = await fetch(
@@ -1857,10 +1881,56 @@
     return state.replicon?.length || state.length || 1;
   }
 
+  function rememberCurrentRotation() {
+    const name = state.replicon?.name;
+    if (!name) return;
+    if (state.rotation && Number.isInteger(state.rotation.offset)) {
+      state.rotations[name] = { ...state.rotation };
+    } else {
+      delete state.rotations[name];
+    }
+  }
+
+  function rememberedRotationOffsets() {
+    const rotations = {};
+    for (const [name, rotation] of Object.entries(state.rotations)) {
+      if (!name || !Number.isInteger(rotation?.offset) || rotation.offset === 0) continue;
+      rotations[name] = rotation.offset;
+    }
+    return rotations;
+  }
+
   function rotatedPosition(position) {
     if (!state.rotation) return position;
     const length = rotationLength();
     return ((position - state.rotation.offset) % length + length) % length;
+  }
+
+  function displayedLocalPosition(position) {
+    if (!state.rotation) return position;
+    const length = rotationLength();
+    const index = Math.max(0, Math.min(length - 1, Math.floor(position)));
+    return window.ZCurveRotation.originalCoordinate(
+      index,
+      length,
+      state.rotation.offset
+    );
+  }
+
+  function displayedLocalRanges(start, end) {
+    if (!state.rotation) return [[start, end]];
+    return window.ZCurveRotation.originalCoordinateSegments(
+      Math.floor(start),
+      Math.ceil(end),
+      rotationLength(),
+      state.rotation.offset
+    );
+  }
+
+  function formatDisplayedLocalRange(start, end) {
+    return displayedLocalRanges(start, end)
+      .map(([from, to]) => '[' + formatBp(from) + ', ' + formatBp(to) + ']')
+      .join(' ∪ ');
   }
 
   function displayRangesForLocal(start, end) {
@@ -1911,9 +1981,13 @@
     };
   }
 
-  function databaseRotationApplicable() {
+  function vRotationApplicable() {
     const record = state.records.get(state.accession);
     return Boolean(record && (record.kingdom === 'bacteria' || record.kingdom === 'archaea'));
+  }
+
+  function customRotationApplicable() {
+    return Boolean(state.replicon && Number(state.replicon.length) > 1);
   }
 
   function setDatabaseViewBounds() {
@@ -1936,16 +2010,16 @@
     const firstCustom = first.querySelector('.database-rotate-position');
     if (!firstSelect || !firstCustom) return;
     const rotation = state.rotation;
-    const applicable = databaseRotationApplicable();
+    const vApplicable = vRotationApplicable();
+    const rotationApplicable = customRotationApplicable();
     const points = currentRotationPoints();
     const vUnavailable = state.shapeChecked && !points;
     let target = rotation ? rotation.target : firstSelect.value;
     let customPosition = rotation && rotation.customPosition !== undefined
       ? rotation.customPosition
       : firstCustom.value;
-    if (!rotation && points && target === 'custom' && !customPosition) target = 'origin';
-    if (!rotation && ((target === 'origin' && (!applicable || vUnavailable)) ||
-        (target === 'terminus' && (!applicable || vUnavailable)))) {
+    if (!rotation && ((target === 'origin' && (!vApplicable || vUnavailable)) ||
+        (target === 'terminus' && (!vApplicable || vUnavailable)))) {
       target = 'custom';
     }
     syncRotationControl('.database-rotate-target', target);
@@ -1959,11 +2033,11 @@
     const buttonState = rotation
       ? {
           disabled: false,
-          label: 'Reset rotation',
+          label: 'Reset',
           title: 'Restore the original sequence orientation'
         }
       : window.ZCurveRotation.rotationButtonState({
-          hasRecord: applicable,
+          hasRecord: rotationApplicable,
           offset: selected.offset,
           error: selected.error
         });
@@ -1974,25 +2048,27 @@
       const custom = group.querySelector('.database-rotate-position');
       const originOption = select.querySelector('option[value="origin"]');
       const terminusOption = select.querySelector('option[value="terminus"]');
-      originOption.disabled = !applicable || vUnavailable;
-      terminusOption.disabled = !applicable || vUnavailable;
+      originOption.disabled = !vApplicable || vUnavailable;
+      terminusOption.disabled = !vApplicable || vUnavailable;
       select.value = target;
       custom.value = customPosition;
       custom.hidden = !isCustom;
       custom.max = String(rotationLength());
-      select.disabled = Boolean(rotation) || !applicable;
-      custom.disabled = Boolean(rotation) || !applicable || !isCustom;
+      select.disabled = Boolean(rotation) || !rotationApplicable;
+      custom.disabled = Boolean(rotation) || !rotationApplicable || !isCustom;
       button.disabled = buttonState.disabled;
       button.textContent = buttonState.label;
-      button.title = applicable
+      button.title = rotationApplicable
         ? buttonState.title
-        : 'Rotation is available for prokaryotic sequences';
+        : 'Rotation is available after loading a sequence';
     }
   }
 
   async function rotateDatabase() {
+    const refreshIslands = Boolean(state.islandSet || state.cpgIslandSet);
     if (state.rotation) {
       state.rotation = null;
+      rememberCurrentRotation();
       setDatabaseViewBounds();
       updateDatabaseRotation();
       const record = state.records.get(state.accession);
@@ -2005,11 +2081,12 @@
       updateOriginMarks();
       updateVTypeMarks();
       drawAll(state.accession);
+      if (refreshIslands) loadIslands(record, { refresh: true });
       return;
     }
 
     const record = state.records.get(state.accession);
-    if (!record || !databaseRotationApplicable()) return;
+    if (!record || !customRotationApplicable()) return;
     const controls = plotActionGroups()[0];
     if (!controls) return;
     const target = controls.querySelector('.database-rotate-target').value;
@@ -2030,6 +2107,7 @@
       target,
       customPosition
     };
+    rememberCurrentRotation();
     setDatabaseViewBounds();
     updateDatabaseRotation();
     renderInfo(record);
@@ -2039,6 +2117,7 @@
     updateOriginMarks();
     updateVTypeMarks();
     drawAll(state.accession);
+    if (refreshIslands) loadIslands(record, { refresh: true });
   }
 
   function renderVTurnPoints() {
@@ -2062,11 +2141,9 @@
       output.textContent = 'No pORI/pTER: none of RY, MK or CDS Skew is V-shaped.';
       return;
     }
-    const pORI = state.rotation ? rotatedPosition(data.pORI) : data.pORI;
-    const pTER = state.rotation ? rotatedPosition(data.pTER) : data.pTER;
     output.textContent =
-      'pORI ' + numberFormat.format(pORI + 1) + ' bp · ' +
-      'pTER ' + numberFormat.format(pTER + 1) + ' bp · ' +
+      'pORI ' + numberFormat.format(data.pORI + 1) + ' bp · ' +
+      'pTER ' + numberFormat.format(data.pTER + 1) + ' bp · ' +
       data.pointSource + ' · ' + data.pointRole + ' ' + data.pointReplicon;
   }
 
@@ -2293,7 +2370,9 @@
       // one column per device pixel of the plot area, the way the plotter draws:
       // asking for fewer columns than the canvas has pixels is what made the
       // curves look coarse
-      const ratio = window.devicePixelRatio || 1;
+      const ratio = window.ZCurveExports?.pixelRatio
+        ? window.ZCurveExports.pixelRatio()
+        : window.devicePixelRatio || 1;
       const plotPixels = Math.round(
         ((canvas.clientWidth || 900) - AXIS.left - axisRightFor(figure)) * ratio
       );
@@ -2371,6 +2450,219 @@
     for (const figure of figures) drawFigure(figure, accession);
   }
 
+  function setMarkerPlotRange(mark, wrap) {
+    mark.style.top = AXIS.top + 'px';
+    mark.style.bottom = 'auto';
+    mark.style.height = Math.max(1, wrap.clientHeight - AXIS.top - AXIS.bottom) + 'px';
+  }
+
+  function visibleStyle(element) {
+    const style = window.getComputedStyle(element);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      Number(style.opacity) === 0 ||
+      element.getClientRects().length === 0
+    ) {
+      return null;
+    }
+    return style;
+  }
+
+  function roundedRect(context, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.lineTo(x + width - r, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + r);
+    context.lineTo(x + width, y + height - r);
+    context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    context.lineTo(x + r, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - r);
+    context.lineTo(x, y + r);
+    context.quadraticCurveTo(x, y, x + r, y);
+    context.closePath();
+  }
+
+  function drawDatabaseLegend(context, area, legend) {
+    if (!legend || area.height <= 0) return;
+    const ratio = area.pixelRatio;
+    const width = area.width / ratio;
+    context.save();
+    context.translate(area.x, area.y);
+    context.scale(ratio, ratio);
+    let cursorX = 5;
+    let cursorY = 10;
+    let rowHeight = 18;
+    for (const button of legend.querySelectorAll('.db-legend-toggle')) {
+      if (!visibleStyle(button)) continue;
+      const buttonRect = button.getBoundingClientRect();
+      const swatch = button.querySelector('.swatch');
+      const swatchRect = swatch && swatch.getBoundingClientRect();
+      const itemWidth = buttonRect.width;
+      if (cursorX > 5 && cursorX + itemWidth > width - 5) {
+        cursorX = 5;
+        cursorY += rowHeight + 7;
+      }
+      if (swatch && swatchRect) {
+        const swatchStyle = window.getComputedStyle(swatch);
+        const x = cursorX + swatchRect.left - buttonRect.left;
+        const y = cursorY + (rowHeight - swatchRect.height) / 2;
+        const swatchAlpha =
+          button.classList.contains('is-hidden')
+            ? 0.25
+            : Number(swatchStyle.opacity) || 1;
+        context.save();
+        context.globalAlpha = swatchAlpha;
+        if (swatch.classList.contains('origin')) {
+          context.lineWidth = 1;
+          context.setLineDash([2, 2]);
+          context.strokeStyle = '#1c7ed6';
+          context.beginPath();
+          context.moveTo(x, y);
+          context.lineTo(x, y + swatchRect.height);
+          context.stroke();
+          context.setLineDash([]);
+          context.fillStyle = '#e8590c';
+          context.fillRect(x + 7, y, 2, swatchRect.height);
+          context.strokeStyle = '#6741d9';
+          context.setLineDash([1.5, 2.5]);
+          context.beginPath();
+          context.moveTo(x + 15.5, y);
+          context.lineTo(x + 15.5, y + swatchRect.height);
+          context.stroke();
+        } else if (swatch.classList.contains('turns')) {
+          context.fillStyle = '#0a2463';
+          context.fillRect(x, y, 1, swatchRect.height);
+          context.strokeStyle = '#0a2463';
+          context.setLineDash([2, 2]);
+          context.beginPath();
+          context.moveTo(x + 7.5, y);
+          context.lineTo(x + 7.5, y + swatchRect.height);
+          context.stroke();
+        } else if (
+          swatch.classList.contains('gc-rich') ||
+          swatch.classList.contains('at-rich') ||
+          swatch.classList.contains('cpg-rich')
+        ) {
+          context.fillStyle = swatchStyle.backgroundColor;
+          context.fillRect(x, y, swatchRect.width, swatchRect.height);
+          context.strokeStyle = swatchStyle.borderTopColor;
+          context.lineWidth = 1;
+          context.strokeRect(x + 0.5, y + 0.5, swatchRect.width - 1, swatchRect.height - 1);
+        } else {
+          context.fillStyle = swatchStyle.backgroundColor;
+          context.fillRect(
+            x,
+            y + (swatchRect.height - 3) / 2,
+            swatchRect.width,
+            3
+          );
+        }
+        context.restore();
+      }
+      const buttonStyle = window.getComputedStyle(button);
+      context.fillStyle = buttonStyle.color;
+      context.font =
+        buttonStyle.fontWeight + ' ' + buttonStyle.fontSize + ' ' +
+        buttonStyle.fontFamily;
+      context.textAlign = 'left';
+      context.textBaseline = 'middle';
+      const textX =
+        cursorX +
+        (swatchRect ? swatchRect.left - buttonRect.left + swatchRect.width + 7 : 5);
+      context.fillText(button.textContent.trim(), textX, cursorY + rowHeight / 2);
+      cursorX += itemWidth + 22;
+      rowHeight = Math.max(18, buttonRect.height);
+    }
+    context.restore();
+  }
+
+  // The origin and V-turn markers are DOM overlays above the plot canvas. Draw
+  // only the markers that are visible now, using their actual box geometry and
+  // computed styles, so the exported image matches the screen.
+  function drawDatabasePlotOverlay(context, area, figure) {
+    const wrap = document.querySelector(
+      '.db-chart[data-figure="' + figure.index + '"]'
+    );
+    if (!wrap) return;
+    const canvasRect = area.canvas.getBoundingClientRect();
+    context.save();
+    context.translate(area.x, area.y);
+    context.scale(area.pixelRatio, area.pixelRatio);
+    for (const marker of wrap.querySelectorAll('.db-origin, .db-v-turn')) {
+      const style = visibleStyle(marker);
+      if (!style) continue;
+      const rect = marker.getBoundingClientRect();
+      const x = rect.left - canvasRect.left;
+      const top = Math.max(0, rect.top - canvasRect.top);
+      const bottom = Math.min(
+        canvasRect.height,
+        rect.bottom - canvasRect.top
+      );
+      if (bottom <= top) continue;
+
+      context.save();
+      context.globalAlpha = Number(style.opacity) || 1;
+      context.strokeStyle = style.borderLeftColor;
+      context.lineWidth =
+        Number.parseFloat(style.borderLeftWidth) || 1;
+      if (style.borderLeftStyle === 'dotted') context.setLineDash([1.5, 3]);
+      else if (style.borderLeftStyle === 'dashed') context.setLineDash([5, 4]);
+      context.beginPath();
+      context.moveTo(x + context.lineWidth / 2, top);
+      context.lineTo(x + context.lineWidth / 2, bottom);
+      context.stroke();
+      context.setLineDash([]);
+
+      if (marker.classList.contains('db-origin')) {
+        context.font =
+          style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        context.fillStyle = style.color;
+        context.textAlign = 'left';
+        context.textBaseline = 'top';
+        context.fillText(marker.textContent.trim(), x + 3, 0);
+        if (marker.classList.contains('is-predicted')) {
+          context.fillStyle = '#7950f2';
+          context.beginPath();
+          context.arc(x - 0.5, 2.5, 2.5, 0, Math.PI * 2);
+          context.fill();
+        }
+      } else {
+        const label = marker.querySelector('.db-v-turn-label');
+        const labelStyle = label && visibleStyle(label);
+        if (label && labelStyle) {
+          const labelRect = label.getBoundingClientRect();
+          const left = labelRect.left - canvasRect.left;
+          const labelTop = labelRect.top - canvasRect.top;
+          roundedRect(
+            context,
+            left,
+            labelTop,
+            labelRect.width,
+            labelRect.height,
+            4
+          );
+          context.fillStyle = labelStyle.backgroundColor;
+          context.fill();
+          context.font =
+            labelStyle.fontWeight + ' ' + labelStyle.fontSize + ' ' +
+            labelStyle.fontFamily;
+          context.fillStyle = labelStyle.color;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          context.fillText(
+            label.textContent.trim(),
+            left + labelRect.width / 2,
+            labelTop + labelRect.height / 2
+          );
+        }
+      }
+      context.restore();
+    }
+    context.restore();
+  }
+
   // Origin annotations are positions in the molecule, so they are drawn where
   // they fall in the current window. Curated and predicted candidates share
   // the geometry but keep distinct provenance and marker styles.
@@ -2432,8 +2724,10 @@
             'db-origin' +
             (isBest ? ' is-best' : '') +
             (isPrediction ? ' is-predicted' : '');
+          setMarkerPlotRange(mark, wrap);
           mark.dataset.originId = origin.id || '';
           mark.textContent = (isPrediction ? 'P' : '') + (index + 1);
+          mark.hidden = state.markerVisible.origin === false;
           mark.style.left = Math.round(AXIS.left + fraction * plotWidth) + 'px';
           mark.title =
             (isPrediction ? 'OriFinderArch prediction · ' : 'DoriC · ') +
@@ -2475,6 +2769,8 @@
       if (fraction < 0 || fraction > 1) return;
       const mark = document.createElement('div');
       mark.className = 'db-v-turn is-' + (point.kind === 'pORI' ? 'ori' : 'ter');
+      setMarkerPlotRange(mark, wrap);
+      mark.hidden = state.markerVisible.turns === false;
       mark.style.left = Math.round(AXIS.left + fraction * plotWidth) + 'px';
       mark.style.setProperty('--label-offset', index * 16 + 'px');
       mark.dataset.component = point.component;
@@ -2485,7 +2781,7 @@
       mark.append(label);
       mark.title =
         point.kind + ' · ' +
-        numberFormat.format((state.rotation ? rotatedPosition(point.position) : point.position) + 1) +
+        numberFormat.format(point.position + 1) +
         ' bp';
       wrap.append(mark);
     });
@@ -2530,7 +2826,7 @@
     const chosen = table[Math.max(0, Math.min(table.length - 1, Number(index) || 0))];
     syncRepliconSelects(table.indexOf(chosen));
     state.replicon = chosen;
-    state.rotation = null;
+    state.rotation = state.rotations[chosen.name] || null;
     setDatabaseViewBounds();
     updateDatabaseRotation();
   }
@@ -2554,8 +2850,59 @@
     };
   }
 
+  function syncMarkerLegend(button) {
+    const kind = button.dataset.marker;
+    if (kind !== 'origin' && kind !== 'turns') return;
+    const visible = state.markerVisible[kind] !== false;
+    button.classList.toggle('is-hidden', !visible);
+    button.setAttribute('aria-pressed', String(visible));
+    button.title = visible
+      ? 'Hide ' + (kind === 'origin' ? 'oriC markers' : 'pORI and pTER markers')
+      : 'Show ' + (kind === 'origin' ? 'oriC markers' : 'pORI and pTER markers');
+  }
+
+  function syncIslandKindLegend(button) {
+    const kind = button.dataset.islandBand;
+    if (!kind) return;
+    const visible = state.islandKindVisible[kind] !== false;
+    button.classList.toggle('is-hidden', !visible);
+    button.setAttribute('aria-pressed', String(visible));
+    button.title = visible ? 'Hide ' + kind + ' bands' : 'Show ' + kind + ' bands';
+  }
+
   function wireLegends() {
     for (const button of document.querySelectorAll('.db-legend-toggle')) {
+      if (button.dataset.islandBand) {
+        syncIslandKindLegend(button);
+        button.addEventListener('click', () => {
+          const kind = button.dataset.islandBand;
+          state.islandKindVisible[kind] = state.islandKindVisible[kind] === false;
+          for (const other of document.querySelectorAll('.db-legend-toggle[data-island-band]')) {
+            if (other.dataset.islandBand === kind) syncIslandKindLegend(other);
+          }
+          for (const figure of figures) {
+            if (figure.series.length) {
+              paint(figure, $(figure.canvas), withIslands(figure, figure.series));
+            }
+          }
+        });
+        continue;
+      }
+      if (button.dataset.marker) {
+        syncMarkerLegend(button);
+        button.addEventListener('click', () => {
+          const kind = button.dataset.marker;
+          state.markerVisible[kind] = state.markerVisible[kind] === false;
+          for (const other of document.querySelectorAll(
+            '.db-legend-toggle[data-marker="' + kind + '"]'
+          )) {
+            syncMarkerLegend(other);
+          }
+          if (kind === 'origin') updateOriginMarks();
+          else if (kind === 'turns') updateVTypeMarks();
+        });
+        continue;
+      }
       const list = button.closest('.db-legend');
       const figure = figures[Number(list?.dataset.figure)];
       const component = Number(button.dataset.component);
@@ -2674,7 +3021,7 @@
           const a = figure.view.start + ((from - plotLeft) / plotWidth) * span;
           const b = figure.view.start + ((to - plotLeft) / plotWidth) * span;
           overlay.querySelector('.db-selection-label').textContent =
-            formatBp(a - figure.origin) + ' – ' + formatBp(b - figure.origin);
+            formatDisplayedLocalRange(a - figure.origin, b - figure.origin);
         }
         return;
       }
@@ -2779,9 +3126,10 @@
     if (!data || !data.columns) return;
 
     const index = Math.min(data.columns - 1, Math.max(0, Math.round(fraction * (data.columns - 1))));
-    const position =
+    const localPosition =
       Math.round(data.start + (index / Math.max(1, data.columns - 1)) * (data.end - data.start)) -
       (figure.origin || 0);
+    const position = displayedLocalPosition(localPosition);
     const names = [
       'RY',
       'MK',
@@ -2889,18 +3237,22 @@
       ...curve,
       bands: curve.segmentGc
         ? []
-        : (set.islands || []).flatMap((island) =>
-            displayRangesForLocal(island.start, island.end).map(([start, end]) => ({
-              start: start + origin,
-              end: end + origin,
-              kind: island.kind || ''
-            }))
-          )
+        : (set.islands || [])
+            .filter((island) => state.islandKindVisible[island.kind] !== false)
+            .flatMap((island) =>
+              displayRangesForLocal(island.start, island.end).map(([start, end]) => ({
+                start: start + origin,
+                end: end + origin,
+                kind: island.kind || ''
+              }))
+            )
     }));
   }
 
   function paint(figure, canvas, curves) {
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = window.ZCurveExports?.pixelRatio
+      ? window.ZCurveExports.pixelRatio()
+      : window.devicePixelRatio || 1;
     const width = Math.floor(canvas.clientWidth || 900);
     // the logical height comes from the layout, never from canvas.height: that
     // attribute is in device pixels and was doubling on every redraw
@@ -3052,9 +3404,18 @@
     const localEnd = baseEnd - origin;
     const xStep = niceStep(localEnd - localStart, Math.max(3, Math.floor(plotWidth / 110)));
     const xFirst = Math.ceil(localStart / xStep) * xStep;
+    const xTicks = [];
+    for (let local = xFirst; local <= localEnd; local += xStep) xTicks.push(local);
+    if (state.rotation) {
+      const boundary = (rotationLength() - state.rotation.offset) % rotationLength();
+      if (boundary > localStart && boundary < localEnd) {
+        xTicks.push(boundary);
+        xTicks.sort((left, right) => left - right);
+      }
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let local = xFirst; local <= localEnd; local += xStep) {
+    for (const local of xTicks) {
       const x = Math.round(xOfBase(local + origin)) + 0.5;
       ctx.strokeStyle = '#f8f9fa';
       ctx.beginPath();
@@ -3066,7 +3427,7 @@
       ctx.moveTo(x, plotTop + plotHeight);
       ctx.lineTo(x, plotTop + plotHeight + 4);
       ctx.stroke();
-      const label = formatBp(local);
+      const label = formatBp(displayedLocalPosition(local));
       const half = ctx.measureText(label).width / 2;
       const textX = Math.min(plotLeft + plotWidth - half, Math.max(plotLeft + half, x));
       ctx.fillText(label, textX, plotTop + plotHeight + 7);
@@ -3169,7 +3530,10 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(
-      figure.originName ? 'Position in ' + figure.originName + ' (bp)' : 'Position (bp)',
+      figure.originName
+        ? (state.rotation ? 'Original position in ' : 'Position in ') +
+          figure.originName + ' (bp)'
+        : (state.rotation ? 'Original position (bp)' : 'Position (bp)'),
       plotLeft + plotWidth / 2,
       height - 6
     );
@@ -3201,7 +3565,7 @@
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = '#adb5bd';
     ctx.fillText(
-      formatBp(baseStart - origin) + ' – ' + formatBp(baseEnd - origin) +
+      formatDisplayedLocalRange(baseStart - origin, baseEnd - origin) +
         (figure.originName ? '' : ' of ' + formatBp(totalLength())),
       plotLeft + plotWidth,
       plotTop + 2
