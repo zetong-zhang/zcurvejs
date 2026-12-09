@@ -11,7 +11,8 @@ record and the lines under it are its sequence.
 
 **GenBank** flat files are read for both their sequence and their annotation. The
 sequence counts only after the `ORIGIN` line, and the feature table is drawn in the
-track under the plot.
+track under the plot. Deposited `rep_origin` features are also marked on the
+curves.
 
 CDS Skew requires at least 100 annotated CDSs on the selected record. Recorded
 gene and coding-sequence intervals also keep their strand, allowing overlapping
@@ -47,19 +48,5 @@ there.
 | Feature track | 8 rows; further overlapping features are counted, not drawn |
 | Database preview | one replicon at a time |
 
-The 3D view samples each path to 1,200 points because a canvas cannot show more;
-the curve itself is computed in full. The encoder's CSV download is not limited by
-the 200-row preview, and the plotter keeps the whole series in memory however much
-of it is on screen.
-
-## What runs where
-
-### Server and browser
-
-With the server running, the curves, the island finder and the encoder run in the
-C++ addon behind it. Served as plain files, the same core runs in the browser
-through WebAssembly, so the tools work without a server -- only the database
-needs one.
-
-Both paths compute the same series, and a page does not need to know which one it
-is using.
+The 3D view shows at most 1,200 sampled points per sequence. The Encoder's CSV
+download is not limited by the 200-row preview.

@@ -66,6 +66,13 @@
       features: (record.features || []).map((feature) =>
         rotateFeature(feature, shift, length)
       ),
+      origins: (record.origins || []).map((origin) => {
+        const rotated = rotateFeature(origin, shift, length);
+        if (Number.isInteger(origin.position)) {
+          rotated.position = modulo(origin.position - shift, length);
+        }
+        return rotated;
+      }),
       rotation: { offset: shift }
     };
   }

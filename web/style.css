@@ -1717,6 +1717,34 @@ table.matrix tbody tr:hover td {
   );
 }
 
+.origin-legend {
+  color: #0b7285;
+}
+
+.origin-legend .vpoint-dot {
+  background: #0b7285;
+}
+
+.origin-doric {
+  color: #e8590c;
+}
+
+.origin-doric .vpoint-dot {
+  background: #e8590c;
+}
+
+.origin-orifinderarch {
+  color: #6741d9;
+}
+
+.origin-orifinderarch .vpoint-dot {
+  background: repeating-linear-gradient(
+    to bottom,
+    #6741d9 0 3px,
+    transparent 3px 5px
+  );
+}
+
 .plot-range-hint {
   margin: 8px 0 0;
   color: var(--ink-muted);

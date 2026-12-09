@@ -5,7 +5,7 @@ three-dimensional space, and the path joining those steps is the Z-curve. The
 curve preserves the sequence completely while expressing nucleotide composition
 and the order of compositional changes as geometry.
 
-![Plotter view of the E. coli example, showing several Z-curve tracks over the same base axis with islands and origin/terminus markers.](img/docs/plotter-example.png)
+![Several Z-curve tracks sharing one base axis, with islands and replication landmarks.](img/docs/plotter-example.png)
 
 ## Coordinates and disparities
 
@@ -61,9 +61,6 @@ c_i = -1   reverse-strand CDS
 
 A rising segment is enriched in forward-oriented CDSs, whereas a falling segment
 is enriched in reverse-oriented CDSs. At least 100 annotated CDSs are required.
-The signal is particularly informative in Actinobacteria, especially
-*Bifidobacterium* with fluctuating GC disparity, and in Firmicutes, Tenericutes
-and Thermotogae, where RY disparity and gene orientation are strongly coupled.
 
 ### CpG Profile
 
@@ -86,7 +83,7 @@ segments indicate CpG depletion.
 
 An unprimed cumulative curve retains the overall composition of the complete
 sequence. Priming removes the straight line between its first and last values, so
-a remaining slope measures departure from the sequence's own direction.
+the remaining shape shows local departures from the overall trend.
 
 ![The same WS disparity, raw and primed. The raw curve is dominated by one long trend; the primed curve is flat on average, and every rise and fall is a real departure from the average composition.](img/docs/prime.svg)
 
@@ -117,16 +114,12 @@ A Z-island is a stretch where a cumulative curve rises or falls almost linearly.
 Its slope indicates that the corresponding composition is consistently biased
 over that interval.
 
-The finder detrends the selected series, applies circular Gaussian smoothing and
-slides a window over the result. A window becomes an island when the correlation
-between its values and position reaches the selected threshold.
-
 - **Window** sets the length examined by the finder.
 - **Sigma** controls Gaussian smoothing.
 - **Min r** sets the required linearity.
 
-The search treats the sequence as a ring, so an island crossing position zero is
-reported as one region rather than two fragments.
+The search treats the sequence as circular, so an island crossing position zero
+is reported as one region rather than two fragments.
 
 ### Results
 

@@ -74,6 +74,27 @@ before(async () => {
       }
     }))
   );
+  fs.mkdirSync(path.join(root, 'genbank-origins'));
+  fs.writeFileSync(
+    path.join(root, 'genbank-origins', 'index.json.gz'),
+    zlib.gzipSync(
+      JSON.stringify({
+        version: 1,
+        source: 'NCBI GenBank/RefSeq',
+        feature: 'rep_origin',
+        scope: 'bacteriophages',
+        records: {
+          'NC_006624.1': {
+            replicon: 'NC_006624.1',
+            accession: 'NC_006624.1',
+            organism: 'Thermococcus kodakarensis KOD1',
+            host: '',
+            origins: [{ start: 101, end: 200 }]
+          }
+        }
+      })
+    )
+  );
 
   // one genome on disk, with two replicons and one gap run
   fs.mkdirSync(path.join(root, 'genomes'));
@@ -176,6 +197,8 @@ describe('database endpoints', () => {
     assert.equal(body.typeStrain, true);
     assert.equal(body.vShape, false);
     assert.equal(body.vType, 'Neither');
+    assert.equal(body.genbankOrigins.source, 'NCBI GenBank/RefSeq');
+    assert.equal(body.genbankOrigins.replicons[0].origins.length, 1);
   });
 
   // the page opens a genome from a list row, which carries neither of these:
@@ -192,6 +215,7 @@ describe('database endpoints', () => {
     // no curated origins beside this store: the field is null, never a guess
     assert.equal(body.doric, null);
     assert.equal(body.orifinderarch, null);
+    assert.equal(body.genbankOrigins.replicons[0].name, 'NC_006624.1');
   });
 
   // a gene across the circular junction used to be sent as one span from base 0

@@ -30,6 +30,7 @@ const GENBANK = [
   '                     /product="a protein"',
   '     tRNA            50..58',
   '                     /product="tRNA-Thr"',
+  '     rep_origin      15..20',
   'ORIGIN',
   '        1 atgcgatcgt agctagctag ctagctagct agctagctag ctagctagct agctagctag',
   '//',
@@ -105,6 +106,18 @@ describe('the features', () => {
   it('falls back to the product as a label', () => {
     const trna = features.find((feature) => feature.type === 'tRNA');
     assert.equal(trna.label, 'tRNA-Thr');
+  });
+
+  it('keeps rep_origin annotations for the ORI marker', () => {
+    const origin = features.find((feature) => feature.type === 'rep_origin');
+    assert.deepEqual(origin, {
+      type: 'rep_origin',
+      start: 14,
+      end: 20,
+      strand: 1,
+      label: '',
+      coding: false
+    });
   });
 });
 

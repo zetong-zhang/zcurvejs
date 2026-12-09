@@ -34,8 +34,18 @@ const FEATURE_COLORS = {
   ncRNA: '#f59f00',
   misc_RNA: '#f59f00',
   misc_feature: '#adb5bd',
-  repeat_region: '#adb5bd'
+  repeat_region: '#adb5bd',
+  rep_origin: '#0b7285'
 };
+const ORIGIN_SOURCES = Object.freeze({
+  genbank: Object.freeze({ colour: '#0b7285', label: 'ORI', name: 'GenBank/RefSeq' }),
+  doric: Object.freeze({ colour: '#e8590c', label: 'DoriC', name: 'DoriC' }),
+  orifinderarch: Object.freeze({
+    colour: '#6741d9',
+    label: 'OriFA',
+    name: 'Ori-Finder-Arch'
+  })
+});
 // the feature track grows downwards while features overlap
 const FEATURE_LANE_HEIGHT = 24;
 const FEATURE_MAX_LANES = 8;
@@ -78,6 +88,7 @@ const plotter = {
   hover: null,
   drag: null,
   pointVisible: { pORI: true, pTER: true },
+  originVisible: { genbank: true, doric: true, orifinderarch: true },
   baseVisible: { A: true, C: true, G: true, T: true }
 };
 
@@ -574,6 +585,36 @@ function setTrackFlip(track, flip) {
   draw();
 }
 
+function plotterOriginMarkers() {
+  if (plotter.record && Array.isArray(plotter.record.origins)) {
+    return plotter.record.origins.map((origin) => ({
+      ...origin,
+      source: Object.prototype.hasOwnProperty.call(ORIGIN_SOURCES, origin.source)
+        ? origin.source
+        : 'genbank'
+    }));
+  }
+  if (!plotter.meta || !Array.isArray(plotter.meta.features)) return [];
+  return plotter.meta.features
+    .filter((feature) => String(feature.type || '').toLowerCase() === 'rep_origin')
+    .map((feature) => {
+      const length = plotter.meta.length || 1;
+      const start = Number(feature.start);
+      let end = Number(feature.end);
+      if (end < start) end += length;
+      return {
+        ...feature,
+        source: 'genbank',
+        position: ((start + (end - start) / 2) % length + length) % length
+      };
+    });
+}
+
+function originMarkerLabel(origin, index, count) {
+  const base = ORIGIN_SOURCES[origin.source].label;
+  return count === 1 ? base : base + ' ' + (index + 1);
+}
+
 function renderLegend() {
   const legend = $('legend');
   if (!legend) return;
@@ -649,6 +690,35 @@ function renderLegend() {
       });
       legend.append(chip);
     }
+  }
+  const origins = plotterOriginMarkers();
+  for (const source of ['genbank', 'doric', 'orifinderarch']) {
+    const count = origins.filter((origin) => origin.source === source).length;
+    if (!count) continue;
+    const visible = plotter.originVisible[source] !== false;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'legend-chip vpoint-legend origin-legend origin-' + source +
+      (visible ? '' : ' is-hidden');
+    chip.setAttribute('aria-pressed', String(visible));
+    chip.title = visible
+      ? 'Hide ' + ORIGIN_SOURCES[source].name + ' origin markers'
+      : 'Show ' + ORIGIN_SOURCES[source].name + ' origin markers';
+    const mark = document.createElement('span');
+    mark.className = 'vpoint-dot';
+    const text = document.createElement('span');
+    text.textContent =
+      (source === 'genbank'
+        ? 'ORI (GenBank/RefSeq)'
+        : ORIGIN_SOURCES[source].name) + ' · ' + count +
+      (count === 1 ? ' marker' : ' markers');
+    chip.append(mark, text);
+    chip.addEventListener('click', () => {
+      plotter.originVisible[source] = plotter.originVisible[source] === false;
+      renderLegend();
+      draw();
+    });
+    legend.append(chip);
   }
 }
 
@@ -1236,6 +1306,7 @@ function drawInner() {
 
   drawTrackExtrema(context, xOf, yOf, yOfIndependent, range, plotRight);
   drawVPoints(context, xOf, range, plotHeight);
+  drawOriginAnnotations(context, xOf, range, plotHeight);
 
   if (plotter.hover) {
     const x = Math.round(xOf(plotter.hover.index)) + 0.5;
@@ -1258,6 +1329,90 @@ function drawInner() {
   }
 
   drawFeatures();
+}
+
+function drawOriginAnnotations(context, xOf, range, plotHeight) {
+  const origins = plotterOriginMarkers();
+  if (!origins.length) return;
+  const length = plotter.record?.sequence.length || plotter.meta?.length || 0;
+  if (!length) return;
+  const labels = [];
+  const visible = origins.filter(
+    (origin) => plotter.originVisible[origin.source] !== false
+  );
+  const totals = visible.reduce((counts, origin) => {
+    counts[origin.source] = (counts[origin.source] || 0) + 1;
+    return counts;
+  }, {});
+  const seen = {};
+  visible.forEach((origin) => {
+    const start = Number(origin.start);
+    const end = Number(origin.end);
+    const position = Number.isFinite(origin.position)
+      ? origin.position
+      : Number.isFinite(start) && Number.isFinite(end)
+        ? ((start + end) / 2) % length
+        : NaN;
+    if (!Number.isFinite(position)) return;
+    if (position < range.start || position >= range.end) return;
+    const index = seen[origin.source] || 0;
+    seen[origin.source] = index + 1;
+    const x = Math.round(xOf(position)) + 0.5;
+    const style = ORIGIN_SOURCES[origin.source];
+    const label = originMarkerLabel(origin, index, totals[origin.source]);
+    context.save();
+    context.strokeStyle = style.colour;
+    context.lineWidth = 1.5;
+    if (origin.source === 'orifinderarch') context.setLineDash([3, 3]);
+    context.beginPath();
+    context.moveTo(x, PAD.top);
+    context.lineTo(x, PAD.top + plotHeight);
+    context.stroke();
+    context.setLineDash([]);
+    labels.push({ x, label, colour: style.colour });
+    context.restore();
+  });
+
+  context.save();
+  context.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+  labels.forEach((item, index) => {
+    const width = context.measureText(item.label).width + 12;
+    let left = item.x + 4;
+    if (left + width > plotCanvas.clientWidth - plotRightPad()) {
+      left = item.x - width - 4;
+    }
+    left = Math.max(PAD.left + 3, left);
+    const top = PAD.top + plotHeight - 25 - (index % 3) * 20;
+    context.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    context.fillRect(left, top, width, 18);
+    context.strokeStyle = item.colour;
+    context.lineWidth = 1;
+    context.strokeRect(left + 0.5, top + 0.5, width - 1, 17);
+    context.fillStyle = item.colour;
+    context.fillText(item.label, left + 6, top + 9);
+  });
+  context.restore();
+}
+
+function prepareOriginMarkers(record) {
+  if (!record || (Array.isArray(record.origins) && record.origins.length)) return record;
+  const length = record.sequence?.length || 0;
+  if (!length || !Array.isArray(record.features)) return record;
+  const origins = record.features
+    .filter((feature) => String(feature.type || '').toLowerCase() === 'rep_origin')
+    .map((feature) => {
+      const start = Number(feature.start);
+      let end = Number(feature.end);
+      if (end < start) end += length;
+      return {
+        ...feature,
+        source: 'genbank',
+        position: ((start + (end - start) / 2) % length + length) % length
+      };
+    });
+  return origins.length ? { ...record, origins } : record;
 }
 
 function drawTrackExtrema(context, xOf, yOf, yOfIndependent, range, plotRight) {
@@ -1660,14 +1815,18 @@ async function openSession(
   const session = await pending;
   if (generation !== plotter.generation) return;  // cleaned while it was opening
   const meta = session.meta;
+  const openedRecord = prepareOriginMarkers(sourceRecord);
   plotter.session = session;
   plotter.meta = meta;
   plotter.cdsSkew = cdsSkewAvailability(meta);
-  plotter.record = sourceRecord;
+  plotter.record = openedRecord;
   plotter.rotation = rotation;
   plotter.view = null;
   plotter.points = null;
   plotter.assessing = true;
+  if (!preserveTracks) {
+    plotter.originVisible = { genbank: true, doric: true, orifinderarch: true };
+  }
   updateRotateButton();
 
   $('meta').hidden = false;
@@ -1766,6 +1925,7 @@ function cleanPlotter() {
   plotter.hover = null;
   plotter.drag = null;
   plotter.pointVisible = { pORI: true, pTER: true };
+  plotter.originVisible = { genbank: true, doric: true, orifinderarch: true };
   plotter.baseVisible = { A: true, C: true, G: true, T: true };
 
   $('sequence').value = '';

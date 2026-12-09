@@ -120,7 +120,7 @@ describe('the version', () => {
     );
     const match = header.match(/ZCURVE_VERSION_STRING\s+"([^"]+)"/);
     assert.ok(match, 'ZCURVE_VERSION_STRING in version.hpp');
-    assert.equal(manifest.version, '0.0.3');
+    assert.equal(manifest.version, '0.0.4');
     assert.equal(match[1], '3.0.0');
     assert.equal(zcurvejs.version, '3.0.0');
   });
@@ -219,6 +219,13 @@ describe('the layout', () => {
     assert.match(source, /track-rotate-min/);
     assert.match(source, /track-rotate-max/);
     assert.match(source, /async function rotateToTrackExtremum/);
+    assert.match(source, /function plotterOriginMarkers\(\)/);
+    assert.match(source, /function drawOriginAnnotations\(/);
+    assert.match(source, /ORI \(GenBank\/RefSeq\)/);
+    assert.match(source, /originVisible: \{ genbank: true, doric: true, orifinderarch: true \}/);
+    assert.match(source, /doric: Object\.freeze\(\{ colour: '#e8590c'/);
+    assert.match(source, /orifinderarch: Object\.freeze\(/);
+    assert.match(source, /origin-' \+ source/);
     const extrema = source.slice(
       source.indexOf('function drawTrackExtrema'),
       source.indexOf('function drawVPoints')
@@ -515,9 +522,17 @@ describe('the layout', () => {
     assert.match(source, /function vRotationApplicable\(\)/);
     assert.match(source, /function customRotationApplicable\(\)/);
     assert.match(source, /const predictedOrigins = orifinderarch\.configured/);
-    assert.match(source, /const originCandidates = curatedOrigins \+ predictedOrigins/);
+    assert.match(source, /const annotatedOrigins = genbankOrigins\.configured/);
+    assert.match(
+      source,
+      /const originRecords = curatedOrigins \+ predictedOrigins \+ annotatedOrigins/
+    );
     assert.match(source, /' curated'\)/);
     assert.match(source, /' predicted'\)/);
+    assert.match(source, /' annotated'\)/);
+    assert.match(source, /rep_origin \(GenBank\/RefSeq\)/);
+    assert.match(source, /GenBank\/RefSeq rep_origin/);
+    assert.match(databaseCss, /\.db-origin\.is-annotated/);
     assert.match(source, /rotation: state\.rotation\.offset/);
     assert.match(source, /function buildPlotActionGroups\(\)/);
     assert.match(source, /function saveDatabasePlot\(index\)/);

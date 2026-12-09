@@ -976,6 +976,16 @@
   background: #7950f2;
 }
 
+.db-origin.is-annotated {
+  border-left-style: solid;
+  border-left-color: rgba(11, 114, 133, 0.86);
+  color: #0b7285;
+}
+
+.db-origin-candidates.is-annotated {
+  color: #0b7285;
+}
+
 .db-v-turn {
   position: absolute;
   top: 0;
@@ -1337,7 +1347,7 @@
 
 .db-legend .swatch.origin {
   position: relative;
-  width: 16px;
+  width: 22px;
   height: 12px;
   border-radius: 1px;
   background: transparent;
@@ -1370,7 +1380,8 @@
       to bottom,
       #6741d9 0 2px,
       transparent 2px 5px
-    ) 15px 0 / 1px 12px no-repeat;
+    ) 15px 0 / 1px 12px no-repeat,
+    linear-gradient(#0b7285, #0b7285) 21px 0 / 1px 12px no-repeat;
 }
 
 .db-legend .swatch.turns {

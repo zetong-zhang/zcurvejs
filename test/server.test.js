@@ -200,7 +200,7 @@ describe('the page', () => {
     assert.match(html, /id="db-islands-filter-reset"/);
     assert.match(html, /<th class="num">GC content<\/th>/);
     assert.match(html, /data-component="7"[^>]*>.*Segment GC content/s);
-    assert.match(html, /data-marker="origin"[^>]*>.*oriC/s);
+    assert.match(html, /data-marker="origin"[^>]*>.*Replication origins/s);
     assert.match(html, /data-marker="turns"[^>]*>.*pORI \/ pTER/s);
     assert.match(html, /data-island-band="AT-rich"[^>]*>.*AT-rich/s);
     assert.match(html, /data-island-band="GC-rich"[^>]*>.*GC-rich/s);
@@ -235,7 +235,7 @@ describe('the page', () => {
     assert.match(html, /<label>Stored features<\/label>/);
     assert.match(html, /<span>Complete-level entries<\/span>/);
     assert.match(html, /<span>Annotated entries<\/span>/);
-    assert.match(html, /<span>Replication origin candidates<\/span>/);
+    assert.match(html, /<span>Replication origin records<\/span>/);
     assert.doesNotMatch(html, /<span>DoriC oriC candidates<\/span>/);
     assert.match(html, /<span>V-shaped entries<\/span>/);
     assert.match(html, /id="db-other-cards"/, 'viral, plasmid and organelle records share one catalogue');
@@ -660,16 +660,26 @@ describe('a record already parsed by the browser', () => {
           label: 'rotated gene',
           wraps: true,
           segments: [[2, 9]]
+        },
+        {
+          type: 'rep_origin',
+          start: 4,
+          end: 8,
+          strand: 1,
+          label: 'rep_origin',
+          segments: [[4, 8]]
         }
       ]
     };
     const { status, body } = await post('open-record', { record });
     assert.equal(status, 200);
     assert.equal(body.topology, 'circular');
-    assert.equal(body.features.length, 1);
+    assert.equal(body.features.length, 2);
     assert.equal(body.features[0].label, 'rotated gene');
     assert.equal(body.features[0].wraps, true);
     assert.deepEqual(body.features[0].segments, [[2, 9]]);
+    assert.equal(body.features[1].type, 'rep_origin');
+    assert.deepEqual(body.features[1].segments, [[4, 8]]);
   });
 
   it('serves CDS Skew as the sixth Plotter component', async () => {

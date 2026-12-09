@@ -62,6 +62,34 @@ describe('rotating a V-shaped record', () => {
     assert.equal(rotated.features[1].strand, -1);
   });
 
+  it('rotates every passed origin marker with the sequence', () => {
+    const rotated = rotateRecord(
+      {
+        sequence: 'AACCGGTT',
+        origins: [
+          { source: 'doric', start: 1, end: 3, position: 2, segments: [[1, 3]] },
+          { source: 'orifinderarch', start: 6, end: 8, position: 7, segments: [[6, 8]] },
+          { source: 'genbank', start: 4, end: 6, position: 5, segments: [[4, 6]] }
+        ]
+      },
+      2
+    );
+    assert.deepEqual(
+      rotated.origins.map((origin) => ({
+        source: origin.source,
+        start: origin.start,
+        end: origin.end,
+        position: origin.position,
+        segments: origin.segments
+      })),
+      [
+        { source: 'doric', start: 0, end: 8, position: 0, segments: [[0, 1], [7, 8]] },
+        { source: 'orifinderarch', start: 4, end: 6, position: 5, segments: [[4, 6]] },
+        { source: 'genbank', start: 2, end: 4, position: 3, segments: [[2, 4]] }
+      ]
+    );
+  });
+
   it('keeps separate segments separate while shifting each one', () => {
     const feature = {
       type: 'gene',

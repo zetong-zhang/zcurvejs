@@ -1,33 +1,29 @@
 # Overview
 
-ZCURVEDB represents DNA sequences as cumulative Z-curves. The curve preserves
-the sequence while making global and local compositional patterns visible. It
-can be used for genome comparison, island detection, annotation-guided
-inspection and replication-origin analysis.
+ZCURVEDB turns DNA sequences into cumulative Z-curves for genome comparison,
+composition inspection, island discovery and replication-origin analysis.
 
 ## Views
 
-![What leads into each view. A user sequence reaches the Plotter, 3D view and Encoder; the database adds stored assemblies and annotations.](img/docs/views.svg)
+![How sequences and stored records lead into the four analysis views.](img/docs/views.svg)
 
 | View | Purpose |
 | --- | --- |
-| Database | Search the genome catalogue and inspect stored sequences, annotations, V types and replication origins |
-| Plotter | Analyze a supplied sequence, compare Z-curve tracks, find islands and inspect genomic features |
+| Database | Search stored records and inspect their curves, annotations, V types and replication origins |
+| Plotter | Analyze a supplied sequence, inspect genomic features and find islands |
 | Plotter (3D) | Compare several sequences as paths through the RY–MK–WS coordinate space |
-| Encoder | Convert sequences into Z-curve parameter matrices for downstream models |
+| Encoder | Convert sequences into Z-curve parameter matrices |
 
 The **Documentation** view contains this guide. **About** reports component
-definitions, package version and server information.
+definitions and version information.
 
-## Computation
+## Data and privacy
 
-Uploaded sequences are analyzed in the browser with WebAssembly. Database
-records are analyzed on the server, which sends only the data required to draw
-the charts. In both cases, the page and local server use the same C++ numerical
-core.
+Files opened in the Plotter, 3D Plotter or Encoder are processed in the browser
+and are not uploaded. Records opened from the database are retrieved from the
+configured ZCURVEDB service.
 
 ## Start
 
-Run `npx zcurvejs` and open the printed address. By default, the server uses the
-hosted ZCURVEDB database. Use `--database-url local` with `ZCURVE_DB` to select a
-local database. The **Running it** page lists all options.
+Run `npx zcurvejs` and open the printed address. The hosted ZCURVEDB database is
+used by default. See **Running it** for local database and connection options.

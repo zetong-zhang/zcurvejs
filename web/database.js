@@ -44,6 +44,7 @@
   ];
   const PLOTTER_LIMIT = 100e6;
   const DORIC_RECORD_BASE = 'https://tubic.tju.edu.cn/doric/genome/';
+  const NCBI_NUCCORE_BASE = 'https://www.ncbi.nlm.nih.gov/nuccore/';
   const ISLAND_PAGE_SIZES = [5, 10];
 
   const components = typeof COMPONENTS !== 'undefined' ? COMPONENTS : FALLBACK_COMPONENTS;
@@ -762,13 +763,17 @@
 
     const doric = status.doric || {};
     const orifinderarch = status.orifinderarch || {};
+    const genbankOrigins = status.genbankOrigins || {};
     const curatedOrigins = doric.configured ? Number(doric.origins) || 0 : 0;
     const predictedOrigins = orifinderarch.configured
       ? Number(orifinderarch.candidates) || 0
       : 0;
-    const originCandidates = curatedOrigins + predictedOrigins;
-    $('db-stat-origins').textContent = originCandidates
-      ? numberFormat.format(originCandidates)
+    const annotatedOrigins = genbankOrigins.configured
+      ? Number(genbankOrigins.origins) || 0
+      : 0;
+    const originRecords = curatedOrigins + predictedOrigins + annotatedOrigins;
+    $('db-stat-origins').textContent = originRecords
+      ? numberFormat.format(originRecords)
       : '—';
     const originSources = [];
     if (curatedOrigins) {
@@ -776,6 +781,9 @@
     }
     if (predictedOrigins) {
       originSources.push(numberFormat.format(predictedOrigins) + ' predicted');
+    }
+    if (annotatedOrigins) {
+      originSources.push(numberFormat.format(annotatedOrigins) + ' annotated');
     }
     $('db-stat-origins-note').textContent = originSources.length
       ? originSources.join(' · ')
@@ -1384,6 +1392,30 @@
           numberFormat.format(replicon.oriC[0] + 1) + '–' +
           numberFormat.format(replicon.oriC[1]) +
           ' bp' + candidates + spans
+      ]);
+    }
+
+    // rep_origin features are deposited with the sequence record. They remain
+    // annotations rather than a curated DoriC replacement or a prediction.
+    for (const replicon of (record.genbankOrigins && record.genbankOrigins.replicons) || []) {
+      const origins = Array.isArray(replicon.origins) ? replicon.origins : [];
+      if (!origins.length) continue;
+      const href =
+        NCBI_NUCCORE_BASE + encodeURIComponent(replicon.accession || replicon.name) + '/';
+      const spans = origins.map((origin, index) =>
+        'G' + (index + 1) + ' ' +
+        numberFormat.format(origin.start) + '–' +
+        numberFormat.format(origin.end) +
+        (origin.end < origin.start ? ' (wraps)' : '')
+      ).join('; ');
+      rows.push([
+        'rep_origin (GenBank/RefSeq)',
+        '<a href="' + href + '" target="_blank" rel="noopener">' +
+          escape(replicon.accession || replicon.name) + '</a>' +
+          ' · ' + origins.length + (origins.length === 1 ? ' record' : ' records') +
+          '<br><span class="db-origin-candidates is-annotated">' +
+          spans + '</span>' +
+          (replicon.host ? ' · host: ' + escape(replicon.host) : '')
       ]);
     }
 
@@ -2531,6 +2563,9 @@
           context.moveTo(x + 15.5, y);
           context.lineTo(x + 15.5, y + swatchRect.height);
           context.stroke();
+          context.setLineDash([]);
+          context.fillStyle = '#0b7285';
+          context.fillRect(x + 21, y, 1, swatchRect.height);
         } else if (swatch.classList.contains('turns')) {
           context.fillStyle = '#0a2463';
           context.fillRect(x, y, 1, swatchRect.height);
@@ -2664,13 +2699,15 @@
   }
 
   // Origin annotations are positions in the molecule, so they are drawn where
-  // they fall in the current window. Curated and predicted candidates share
-  // the geometry but keep distinct provenance and marker styles.
+  // they fall in the current window. Curated, predicted and deposited
+  // candidates share geometry but keep distinct provenance and marker styles.
   function updateOriginMarks() {
     const record = state.accession ? state.records.get(state.accession) : null;
     const curatedTable = record && record.doric ? record.doric.replicons : null;
     const predictedTable =
       record && record.orifinderarch ? record.orifinderarch.replicons : null;
+    const annotatedTable =
+      record && record.genbankOrigins ? record.genbankOrigins.replicons : null;
     const replicon = state.replicon || (record && record.repliconTable ? record.repliconTable[0] : null);
     const curated =
       curatedTable && replicon
@@ -2679,6 +2716,10 @@
     const predicted =
       predictedTable && replicon
         ? predictedTable.find((item) => item.name === replicon.name)
+        : null;
+    const annotated =
+      annotatedTable && replicon
+        ? annotatedTable.find((item) => item.name === replicon.name)
         : null;
 
     for (const figure of figures) {
@@ -2693,13 +2734,20 @@
           : curated.oriC && curated.oriC.length
             ? [{ id: curated.bestId || 'origin', start: curated.oriC[0] + 1, end: curated.oriC[1] }]
             : [];
-        if (origins.length) sources.push({ entry: curated, origins, predicted: false });
+        if (origins.length) sources.push({ entry: curated, origins, kind: 'curated' });
       }
       if (predicted && Array.isArray(predicted.candidates) && predicted.candidates.length) {
         sources.push({
           entry: predicted,
           origins: predicted.candidates,
-          predicted: true
+          kind: 'predicted'
+        });
+      }
+      if (annotated && Array.isArray(annotated.origins) && annotated.origins.length) {
+        sources.push({
+          entry: annotated,
+          origins: annotated.origins,
+          kind: 'annotated'
         });
       }
       if (!sources.length) continue;
@@ -2707,7 +2755,7 @@
       const width = wrap.clientWidth;
       const plotWidth = width - AXIS.left - axisRightFor(figure);
       if (plotWidth <= 10) continue;
-      sources.forEach(({ entry, origins, predicted: isPrediction }) => {
+      sources.forEach(({ entry, origins, kind }) => {
         origins.forEach((origin, index) => {
           const wrapped = origin.end < origin.start;
           const centreLocal = wrapped
@@ -2719,23 +2767,33 @@
           const fraction = (centre - figure.view.start) / span;
           if (fraction < 0 || fraction > 1) return;
           const mark = document.createElement('div');
-          const isBest = !isPrediction && origin.id === entry.bestId;
+          const isBest = kind === 'curated' && origin.id === entry.bestId;
+          const isPrediction = kind === 'predicted';
+          const isAnnotated = kind === 'annotated';
           mark.className =
             'db-origin' +
             (isBest ? ' is-best' : '') +
-            (isPrediction ? ' is-predicted' : '');
+            (isPrediction ? ' is-predicted' : '') +
+            (isAnnotated ? ' is-annotated' : '');
           setMarkerPlotRange(mark, wrap);
           mark.dataset.originId = origin.id || '';
-          mark.textContent = (isPrediction ? 'P' : '') + (index + 1);
+          mark.dataset.originSource = kind;
+          mark.textContent =
+            (isPrediction ? 'P' : isAnnotated ? 'G' : '') + (index + 1);
           mark.hidden = state.markerVisible.origin === false;
           mark.style.left = Math.round(AXIS.left + fraction * plotWidth) + 'px';
           mark.title =
-            (isPrediction ? 'OriFinderArch prediction · ' : 'DoriC · ') +
+            (isPrediction
+              ? 'OriFinderArch prediction · '
+              : isAnnotated
+                ? 'GenBank/RefSeq rep_origin · '
+                : 'DoriC · ') +
             (origin.id || 'origin') +
             (origin.evidenceLevel ? ' · ' + origin.evidenceLevel : '') +
             (origin.comparativeSupport ? ' / ' + origin.comparativeSupport : '') +
             (origin.type ? ' · ' + origin.type : '') +
             (origin.rip ? ' / ' + origin.rip : '') +
+            (isAnnotated && entry.host ? ' · host: ' + entry.host : '') +
             (isBest ? ' · best-supported' : '');
           wrap.append(mark);
         });
@@ -3593,6 +3651,80 @@
     return out.join('');
   }
 
+  function plotterOrigin(origin, length, source, details = {}) {
+    const rawStart = Number(origin.start);
+    const rawEnd = Number(origin.end);
+    if (!Number.isInteger(rawStart) || !Number.isInteger(rawEnd)) return null;
+    const start = Math.max(0, rawStart - 1);
+    let end = rawEnd;
+    if (end < start) end += length;
+    end = Math.min(Math.max(start + 1, end), length + start + 1);
+    const segments = end > length
+      ? [[start, length], [0, end - length].filter((value) => value > 0)]
+      : [[start, end]];
+    return {
+      ...details,
+      source,
+      start,
+      end,
+      position: length ? ((start + (end - start) / 2) % length + length) % length : 0,
+      segments: segments.filter(([from, to]) => to > from),
+      wraps: end > length
+    };
+  }
+
+  function plotterOriginsFor(record, replicon) {
+    const origins = [];
+    const curated = record.doric?.replicons?.find((entry) => entry.name === replicon.name);
+    if (curated) {
+      const values = curated.origins?.length
+        ? curated.origins
+        : curated.oriC?.length
+          ? [{
+              id: curated.bestId || 'DoriC',
+              start: curated.oriC[0] + 1,
+              end: curated.oriC[1]
+            }]
+          : [];
+      for (const origin of values) {
+        const normalized = plotterOrigin(origin, replicon.length, 'doric', {
+          id: origin.id || 'DoriC',
+          label: origin.id || 'DoriC',
+          best: origin.id === curated.bestId,
+          evidenceLevel: origin.evidenceLevel || '',
+          comparativeSupport: origin.comparativeSupport || ''
+        });
+        if (normalized) origins.push(normalized);
+      }
+    }
+
+    const predicted = record.orifinderarch?.replicons?.find(
+      (entry) => entry.name === replicon.name
+    );
+    for (const candidate of predicted?.candidates || []) {
+      const normalized = plotterOrigin(candidate, replicon.length, 'orifinderarch', {
+        id: candidate.id || 'OriFinderArch',
+        label: candidate.type || 'OriFinderArch',
+        type: candidate.type || '',
+        rip: candidate.rip || ''
+      });
+      if (normalized) origins.push(normalized);
+    }
+
+    const annotated = record.genbankOrigins?.replicons?.find(
+      (entry) => entry.name === replicon.name
+    );
+    for (const origin of annotated?.origins || []) {
+      const normalized = plotterOrigin(origin, replicon.length, 'genbank', {
+        id: origin.id || 'rep_origin',
+        label: 'rep_origin',
+        host: annotated.host || ''
+      });
+      if (normalized) origins.push(normalized);
+    }
+    return origins;
+  }
+
   async function openInPlotter() {
     const accession = state.accession;
     const record = state.records.get(accession);
@@ -3649,6 +3781,19 @@
             ? feature.segments.map(([a, b]) => [a - from, b - from])
             : undefined
         }));
+      const origins = plotterOriginsFor(record, chosen);
+      for (const origin of origins.filter((entry) => entry.source === 'genbank')) {
+        features.push({
+          type: 'rep_origin',
+          start: origin.start,
+          end: origin.end,
+          strand: 1,
+          label: 'rep_origin',
+          coding: false,
+          wraps: origin.wraps,
+          segments: origin.segments
+        });
+      }
 
       const opened = {
         accession,
@@ -3657,7 +3802,8 @@
         topology: chosen.topology || '',
         molecule: chosen.molecule || 'DNA',
         sequence,
-        features
+        features,
+        origins
       };
       $('database-hint').textContent = 'Opening in the plotter…';
       window.openDatabaseGenome(

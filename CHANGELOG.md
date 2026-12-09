@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/). While the
 version is below 1.0 the public API may change between minor releases.
 
+## [0.0.4] - 2026-12-09
+
+### Added and changed
+
+* **GenBank/RefSeq replication origins are available in the database.** A new
+  optional table retains deposited `rep_origin` features for bacteriophages.
+  Record summaries, plot markers, source statistics and NCBI links expose these
+  annotations alongside DoriC and Ori-Finder-Arch data.
+
+* **The Plotter displays replication origins automatically.** GenBank/RefSeq,
+  DoriC and Ori-Finder-Arch origins are passed together when a database record
+  is opened. Each source has its own colour, label and legend switch, and markers
+  rotate with the sequence.
+
+* **The user guide now matches the application.** Documentation covers current
+  sequence selection, rotation rules, origin sources, plotting controls and
+  downloads without exposing internal implementation details.
+
 ## [0.0.3] - 2026-12-03
 
 ### Added and changed

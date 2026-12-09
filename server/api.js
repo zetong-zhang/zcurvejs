@@ -12,6 +12,7 @@ const cpgIndex = require('./cpg-index');
 const repliconRoles = require('./replicon-roles');
 const doric = require('./doric');
 const orifinderarch = require('./orifinderarch');
+const genbankOrigins = require('./genbank-origins');
 const topology = require('./topology');
 const exporter = require('./export');
 const islandCache = require('./island-cache');
@@ -143,7 +144,12 @@ function plotterFeatures(features, replicons) {
       .map(([from, to]) => [from - 1 + offset, to + offset])
       .sort((a, b) => a[0] - b[0]);
     visible.push({
-      type: feature.key === 'c' ? 'CDS' : 'gene',
+      type:
+        feature.key === 'c'
+          ? 'CDS'
+          : feature.key === 'g'
+            ? 'gene'
+            : feature.key || 'misc_feature',
       start: start - 1 + offset,
       end: end + offset,
       segments,
@@ -790,6 +796,7 @@ function createApi(store) {
         ...status,
         doric: doric.status(database.root()),
         orifinderarch: orifinderarch.status(database.root()),
+        genbankOrigins: genbankOrigins.status(database.root()),
         topology: topology.status(database.root()),
         islands: islandCache.status(database.root())
       });
@@ -1453,7 +1460,10 @@ function createApi(store) {
           doric: doric.forReplicons(database.root(), repliconTable),
           // computationally predicted origins remain separate from curated
           // records so the page can label their provenance
-          orifinderarch: orifinderarch.forReplicons(database.root(), repliconTable)
+          orifinderarch: orifinderarch.forReplicons(database.root(), repliconTable),
+          // rep_origin features deposited with the GenBank/RefSeq record are
+          // annotations, not predictions or a DoriC substitution
+          genbankOrigins: genbankOrigins.forReplicons(database.root(), repliconTable)
         });
         return;
       }
