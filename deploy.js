@@ -40,7 +40,7 @@ const FILES = [
   'wasm/zcurve.wasm',
   'robots.txt',
   'sitemap.xml',
-  'examples/escherichia-coli-k12-mg1655.gb',
+  'examples/GCF_000410535.2.gb',
   'img/database/bacteria.png',
   'img/database/archaea.png',
   'img/database/viruses.png',

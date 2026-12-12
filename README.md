@@ -222,9 +222,10 @@ replication origins of any length into Z-parameter vectors exactly this way --
 stacking k = 2, 3 and 4 gives the 252-dimensional space it found best -- and
 *Ori-Finder 3* predicts replication origins across the budding yeast genome.
 
-The **Example genome** button loads a real record: the *Escherichia coli* K-12
-MG1655 chromosome (NC_000913.3, 4,641,652 bp, 4,966 annotated features, 50.79% GC),
-bundled under web/examples/.
+The **Example genome** button loads a real record: the primary chromosome of
+*Treponema pallidum* subsp. *pallidum* str. Nichols (GCF_000410535.2,
+NC_021490.2, 1,139,633 bp, 1,095 displayed features, 52.79% GC), bundled under
+web/examples/.
 
 The browser tab names the tool you are in: `ZCURVEDB · Z-curve Plotter`, and so on.
 Above the plot, the genome card shows what the file said about itself -- length, GC

@@ -210,7 +210,7 @@ describe('the shape of a cumulative curve', () => {
 
   it('classifies the bundled chromosome', () => {
     const raw = fs.readFileSync(
-      path.join(__dirname, '..', 'web', 'examples', 'escherichia-coli-k12-mg1655.gb'),
+      path.join(__dirname, '..', 'web', 'examples', 'GCF_000410535.2.gb'),
       'utf8'
     );
     const origin = raw.indexOf('ORIGIN');

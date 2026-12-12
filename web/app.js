@@ -97,7 +97,11 @@ const plotContext = plotCanvas ? plotCanvas.getContext('2d') : null;
 let pngExportRatio = null;
 
 function drawingPixelRatio() {
-  return pngExportRatio || window.devicePixelRatio || 1;
+  if (pngExportRatio) return pngExportRatio;
+  // Interactive canvases do not need more than two device pixels per CSS pixel.
+  // Capping high-DPI ratios halves the redraw cost on 3x displays without a
+  // visible difference at normal viewing distance.
+  return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 }
 
 const encoder = { session: null, meta: null, result: null, generation: 0 };
@@ -907,15 +911,30 @@ function visibleRange() {
   return end > start ? { start, end } : null;
 }
 
+function hasVisibleCdsSkew() {
+  return plotter.tracks.some(
+    (track) => track.component === 5 && track.values && track.visible
+  );
+}
+
 function isIndependentTrack(track) {
   const name = COMPONENTS[track.component] && COMPONENTS[track.component].name;
-  return name === 'CDS' || name === 'CpG';
+  return (
+    name === 'CDS' ||
+    name === 'CpG' ||
+    (name === 'z' && !hasVisibleCdsSkew())
+  );
 }
 
 function visibleIndependentTracks() {
   return plotter.tracks.filter(
     (track) => isIndependentTrack(track) && track.values && track.visible
   );
+}
+
+function independentAxisLabel(track) {
+  if (track.component === 2 && track.prime) return 'GC profile';
+  return COMPONENTS[track.component] ? COMPONENTS[track.component].label : '';
 }
 
 function plotRightPad() {
@@ -1036,7 +1055,7 @@ function drawInner() {
     ? COLORS[independentTracks[0].slot % COLORS.length]
     : '#c2255c';
   const independentLabels = [...new Set(
-    independentTracks.map((track) => COMPONENTS[track.component].label)
+    independentTracks.map(independentAxisLabel).filter(Boolean)
   )];
 
   context.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -1308,26 +1327,6 @@ function drawInner() {
   drawVPoints(context, xOf, range, plotHeight);
   drawOriginAnnotations(context, xOf, range, plotHeight);
 
-  if (plotter.hover) {
-    const x = Math.round(xOf(plotter.hover.index)) + 0.5;
-    context.strokeStyle = 'rgba(108, 117, 125, 0.5)';
-    context.setLineDash([3, 3]);
-    context.beginPath();
-    context.moveTo(x, PAD.top);
-    context.lineTo(x, PAD.top + plotHeight);
-    context.stroke();
-    context.setLineDash([]);
-  }
-
-  if (plotter.drag) {
-    const from = Math.min(plotter.drag.from, plotter.drag.to);
-    const to = Math.max(plotter.drag.from, plotter.drag.to);
-    context.fillStyle = 'rgba(34, 139, 230, 0.12)';
-    context.fillRect(from, PAD.top, to - from, plotHeight);
-    context.strokeStyle = 'rgba(34, 139, 230, 0.6)';
-    context.strokeRect(from + 0.5, PAD.top + 0.5, to - from, plotHeight);
-  }
-
   drawFeatures();
 }
 
@@ -1565,6 +1564,53 @@ function indexAt(clientX) {
   );
 }
 
+function plotOverlayMetrics() {
+  const rect = plotCanvas.getBoundingClientRect();
+  return {
+    rect,
+    top: PAD.top,
+    height: Math.max(0, rect.height - PAD.top - PAD.bottom),
+    plotWidth: Math.max(1, rect.width - PAD.left - plotRightPad())
+  };
+}
+
+function showPlotHover(index) {
+  const line = $('plot-hover-line');
+  const range = visibleRange();
+  if (!line || !range) return hidePlotHover();
+  const metrics = plotOverlayMetrics();
+  const x =
+    PAD.left +
+    ((index - range.start) / Math.max(1, range.end - range.start)) * metrics.plotWidth;
+  line.style.left = Math.round(x) + 'px';
+  line.style.top = metrics.top + 'px';
+  line.style.height = metrics.height + 'px';
+  line.hidden = false;
+}
+
+function hidePlotHover() {
+  const line = $('plot-hover-line');
+  if (line) line.hidden = true;
+}
+
+function showPlotSelection(from, to) {
+  const selection = $('plot-selection');
+  if (!selection) return;
+  const metrics = plotOverlayMetrics();
+  const left = Math.max(PAD.left, Math.min(from, to));
+  const right = Math.min(PAD.left + metrics.plotWidth, Math.max(from, to));
+  selection.style.left = Math.round(left) + 'px';
+  selection.style.top = metrics.top + 'px';
+  selection.style.width = Math.max(1, Math.round(right - left)) + 'px';
+  selection.style.height = metrics.height + 'px';
+  selection.hidden = false;
+}
+
+function hidePlotSelection() {
+  const selection = $('plot-selection');
+  if (selection) selection.hidden = true;
+}
+
 function updateViewLabel() {
   const node = $('view-status');
   if (!node) return;
@@ -1576,6 +1622,8 @@ function updateViewLabel() {
 function resetZoom() {
   const first = plotter.tracks.find((track) => track.values);
   if (!first) return;
+  hidePlotHover();
+  hidePlotSelection();
   plotter.view = { start: 0, end: first.values.length };
   updateViewLabel();
   draw();
@@ -1924,6 +1972,8 @@ function cleanPlotter() {
   plotter.cdsSkew = { available: false, count: 0, required: 100 };
   plotter.hover = null;
   plotter.drag = null;
+  hidePlotHover();
+  hidePlotSelection();
   plotter.pointVisible = { pORI: true, pTER: true };
   plotter.originVisible = { genbank: true, doric: true, orifinderarch: true };
   plotter.baseVisible = { A: true, C: true, G: true, T: true };
@@ -2914,10 +2964,10 @@ function demoSequences(count, length) {
   return records.join('\n');
 }
 
-// The bundled example: the Escherichia coli K-12 MG1655 chromosome
-// (NC_000913.3), a 4.64 Mbase circular bacterial reference genome served from
-// web/examples.
-const EXAMPLE_FILE = 'examples/escherichia-coli-k12-mg1655.gb';
+// The bundled example: the primary chromosome of GCF_000410535.2
+// (Treponema pallidum subsp. pallidum str. Nichols, NC_021490.2), with its
+// complete RefSeq annotation, served from web/examples.
+const EXAMPLE_FILE = 'examples/GCF_000410535.2.gb';
 
 async function loadExample() {
   setStatus('loading the example genome\u2026');
@@ -2927,15 +2977,21 @@ async function loadExample() {
   }
   const text = await response.text();
   await loadSequence(text);
+  const wsTrack = plotter.tracks.find((track) => track.component === 2);
+  if (wsTrack) setTrackFlip(wsTrack, true);
 
   // only the WS track runs the island finder: RY and MK stay as plain curves
   setStatus('finding islands on WS Disparity\u2026');
   for (const track of plotter.tracks.filter((entry) => entry.component === 2)) {
     await findIslands(track).catch(() => {});
   }
+  await rotateToOffset(249999, {
+    target: 'custom',
+    label: 'original base 250,000 bp'
+  });
   setStatus(
-    'example genome loaded \u00b7 ' + numberFormat.format(plotter.meta.length) +
-      ' bases \u00b7 islands found'
+    'GCF_000410535.2 loaded \u00b7 ' + numberFormat.format(plotter.meta.length) +
+      ' bases \u00b7 WS flipped \u00b7 islands found \u00b7 rotated to original base 250,000 bp'
   );
 }
 
@@ -3095,16 +3151,18 @@ function wire() {
   $('clean').addEventListener('click', cleanPlotter);
 
   plotCanvas.addEventListener('mousemove', (event) => {
+    if (plotter.drag) return;
     const index = indexAt(event.clientX);
     if (index === null) {
       plotter.hover = null;
+      hidePlotHover();
       $('tooltip').hidden = true;
-      scheduleDraw();
       return;
     }
     const rect = plotCanvas.getBoundingClientRect();
     const host = plotCanvas.parentElement.getBoundingClientRect();
     plotter.hover = { index };
+    showPlotHover(index);
     const tooltip = $('tooltip');
     tooltip.hidden = false;
     tooltip.style.left = event.clientX - host.left + 'px';
@@ -3122,7 +3180,6 @@ function wire() {
     }
     tooltip.textContent = lines.join('\n');
     tooltip.style.whiteSpace = 'pre';
-    scheduleDraw();
   });
 
   const featureCanvas = $('feature-canvas');
@@ -3143,32 +3200,35 @@ function wire() {
 
   plotCanvas.addEventListener('mouseleave', () => {
     plotter.hover = null;
+    hidePlotHover();
     $('tooltip').hidden = true;
-    scheduleDraw();
   });
 
   plotCanvas.addEventListener('mousedown', (event) => {
     const rect = plotCanvas.getBoundingClientRect();
+    hidePlotHover();
+    $('tooltip').hidden = true;
     plotter.drag = { from: event.clientX - rect.left, to: event.clientX - rect.left };
+    showPlotSelection(plotter.drag.from, plotter.drag.to);
   });
 
   plotCanvas.addEventListener('mousemove', (event) => {
     if (!plotter.drag) return;
     const rect = plotCanvas.getBoundingClientRect();
     plotter.drag.to = event.clientX - rect.left;
-    scheduleDraw();
+    showPlotSelection(plotter.drag.from, plotter.drag.to);
   });
 
   window.addEventListener('mouseup', () => {
     if (!plotter.drag) return;
     const drag = plotter.drag;
     plotter.drag = null;
+    hidePlotSelection();
     const rect = plotCanvas.getBoundingClientRect();
     const from = Math.min(drag.from, drag.to);
     const to = Math.max(drag.from, drag.to);
     const first = plotter.tracks.find((track) => track.values);
     if (to - from < 8 || !plotter.view || !first) {
-      draw();
       return;
     }
     const plotWidth = rect.width - PAD.left - plotRightPad();

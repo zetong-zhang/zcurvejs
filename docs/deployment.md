@@ -82,7 +82,7 @@ the page loads directly -- there is no bundler in the toolchain.
 ## Sub path deployment
 
 Every URL in `web/` is **relative** (`style.css`, `api/open`,
-`examples/escherichia-coli-k12-mg1655.gb`), so the same build works at `/` and at
+`examples/GCF_000410535.2.gb`), so the same build works at `/` and at
 `/tools/zcurve/` with no configuration.
 
 If the Node server itself is exposed under a prefix rather than behind a

@@ -1,6 +1,6 @@
 {
   "name": "zcurvejs",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Z-curve of DNA sequences: component series, Z-island detection and parameters, with the hot loops in C++",
   "keywords": [
     "z-curve",
@@ -57,6 +57,7 @@
     "serve": "node bin/zcurvejs.js --no-open",
     "build:wasm": "node build-wasm.js",
     "rebuild:wasm": "node build-wasm.js --clean",
+    "index:replicons": "node server/build-replicon-aliases.js",
     "docs": "node build/make-docs.js",
     "deploy": "node deploy.js",
     "dev": "node --watch bin/zcurvejs.js --reload"

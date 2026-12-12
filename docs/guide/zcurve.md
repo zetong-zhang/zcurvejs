@@ -106,7 +106,7 @@ lengths, measured GC content and fitted slopes.
 
 ## Islands
 
-![Islands found on the primed WS disparity of the Haloferax volcanii DS2 chromosome. Each shaded region marks a stretch whose values rise or fall together.](img/docs/islands.svg)
+![Islands found on the primed WS disparity of the GCF_000410535.2 chromosome. Each shaded region marks a stretch whose values rise or fall together.](img/docs/islands.svg)
 
 ### How an island is defined
 

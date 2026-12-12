@@ -545,25 +545,26 @@ describe('the shared scripts', () => {
 
 describe('the bundled example', () => {
   it('serves the reference genome', async () => {
-    const response = await fetch(base + '/examples/escherichia-coli-k12-mg1655.gb');
+    const response = await fetch(base + '/examples/GCF_000410535.2.gb');
     assert.equal(response.status, 200);
     const text = await response.text();
-    assert.match(text, /^LOCUS {7}NC_000913/);
-    assert.match(text, /Escherichia coli str\. K-12 substr\. MG1655/);
+    assert.match(text, /^LOCUS {7}NC_021490/);
+    assert.match(text, /Treponema pallidum subsp\. pallidum str\. Nichols/);
+    assert.match(text, /Assembly: GCF_000410535\.2/);
     assert.match(text, /^ORIGIN\s*$/m);
-    assert.ok(text.length > 10_000_000, 'the whole record is there');
+    assert.ok(text.length > 3_000_000, 'the whole record is there');
   });
 
   it('parses into a usable genome', async () => {
-    const response = await fetch(base + '/examples/escherichia-coli-k12-mg1655.gb');
+    const response = await fetch(base + '/examples/GCF_000410535.2.gb');
     const { body } = await open(await response.text());
     assert.equal(body.format, 'genbank');
-    assert.equal(body.accession, 'NC_000913');
-    assert.equal(body.length, 4641652);
+    assert.equal(body.accession, 'NC_021490');
+    assert.equal(body.length, 1139633);
     assert.equal(body.topology, 'circular');
     assert.equal(body.molecule, 'DNA');
-    assert.match(body.organism, /Escherichia coli/);
-    assert.equal(body.features.length, 4966);
+    assert.match(body.organism, /Treponema pallidum/);
+    assert.equal(body.features.length, 1095);
     assert.ok(!body.features.some((feature) => feature.type === 'CDS'));
     assert.ok(body.features.some((feature) => feature.coding), 'CDS identity survives the gene fold');
     assert.ok(body.features.every((feature) => feature.end <= body.length));

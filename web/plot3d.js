@@ -420,14 +420,14 @@
       removeAll();
       setStatus('The database is not available; using the bundled genome…');
       try {
-        const response = await fetch('examples/escherichia-coli-k12-mg1655.gb');
+        const response = await fetch('examples/GCF_000410535.2.gb');
         if (!response.ok) throw new Error('The example could not be loaded (' + response.status + ')');
         const records = splitRecords(await response.text());
         const sequence = records[0] ? records[0].sequence : '';
         if (!sequence) throw new Error('The example holds no sequence');
-        await addText(wrapFasta('E. coli K-12 MG1655', sequence));
-        await addText(wrapFasta('E. coli K-12 MG1655 (reverse complement)', reverseComplement(sequence)));
-        setStatus('Escherichia coli K-12 MG1655 and its reverse complement');
+        await addText(wrapFasta('GCF_000410535.2 T. pallidum Nichols', sequence));
+        await addText(wrapFasta('GCF_000410535.2 reverse complement', reverseComplement(sequence)));
+        setStatus('Treponema pallidum subsp. pallidum str. Nichols and its reverse complement');
       } catch (fallbackError) {
         setStatus('The example failed: ' + fallbackError.message, true);
       }
@@ -1088,11 +1088,11 @@
     }
   }
 
-  function nearestPoint(event) {
+  function nearestPoint(clientX, clientY) {
     const canvas = state.canvas;
     const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
     let best = null;
     let bestDistance = 12 * 12;
     for (const point of state.hitPoints) {
@@ -1183,6 +1183,8 @@
     state.context = state.canvas.getContext('2d');
 
     const canvas = state.canvas;
+    let hoverFrame = 0;
+    let pendingHover = null;
 
     canvas.addEventListener('pointerdown', (event) => {
       hideTooltip();
@@ -1202,18 +1204,26 @@
         schedule();
         return;
       }
-      const point = nearestPoint(event);
-      if (!point) {
-        hideTooltip();
-        return;
-      }
-      const changed =
-        !state.hover ||
-        state.hover.entryId !== point.entry.id ||
-        state.hover.index !== point.index;
-      state.hover = { entryId: point.entry.id, index: point.index };
-      showPointTooltip(point, event);
-      if (changed) schedule();
+      pendingHover = { clientX: event.clientX, clientY: event.clientY };
+      if (hoverFrame) return;
+      hoverFrame = requestAnimationFrame(() => {
+        hoverFrame = 0;
+        const pointer = pendingHover;
+        pendingHover = null;
+        if (!pointer) return;
+        const point = nearestPoint(pointer.clientX, pointer.clientY);
+        if (!point) {
+          hideTooltip();
+          return;
+        }
+        const changed =
+          !state.hover ||
+          state.hover.entryId !== point.entry.id ||
+          state.hover.index !== point.index;
+        state.hover = { entryId: point.entry.id, index: point.index };
+        showPointTooltip(point, pointer);
+        if (changed) schedule();
+      });
     });
 
     const release = (event) => {
@@ -1237,7 +1247,12 @@
 
     canvas.addEventListener('dblclick', resetView);
 
-    canvas.addEventListener('pointerleave', hideTooltip);
+    canvas.addEventListener('pointerleave', () => {
+      if (hoverFrame) cancelAnimationFrame(hoverFrame);
+      hoverFrame = 0;
+      pendingHover = null;
+      hideTooltip();
+    });
 
     window.addEventListener('resize', schedule);
 

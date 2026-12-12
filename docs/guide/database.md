@@ -9,9 +9,10 @@ release contains 131,716 records and 169,481 sequence units.
 ## Searching and browsing
 
 The landing page groups records by biological category and summarises collection
-coverage. Search accepts accessions, organism names, species names and taxonomic
-lineage terms. Results can be filtered by group, assembly level, type-strain
-status, V shape and sequence length.
+coverage. Search accepts assembly accessions (`GCF`/`GCA`), replicon accessions
+(`NC`/`NZ`, with or without a version suffix), organism names, species names and
+taxonomic lineage terms. Results can be filtered by group, assembly level,
+type-strain status, V shape and sequence length.
 
 Click a sortable column to change the order and use the pager to browse. Current
 filters, sorting and page position are preserved in the URL.

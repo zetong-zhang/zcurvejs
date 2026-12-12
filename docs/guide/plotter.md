@@ -9,8 +9,10 @@ features, islands and replication landmarks.
 
 Paste a sequence, drop a file, or open a database record. FASTA, GenBank and
 plain text are accepted up to 50 Mbase. GenBank records include their
-annotations. **Example genome** loads the complete *E. coli* K-12 MG1655
-chromosome. **Clean** clears the current sequence and all results.
+annotations. **Example genome** loads the primary chromosome of
+*Treponema pallidum* subsp. *pallidum* str. Nichols (GCF_000410535.2).
+The example opens with WS Disparity flipped and rotated to original base
+250,000 bp. **Clean** clears the current sequence and all results.
 
 ## Tracks
 
@@ -29,10 +31,12 @@ add, remove or change tracks without reloading the sequence.
 
 ![Several disparity tracks over the same genomic interval, aligned on one base axis.](img/docs/disparities.svg)
 
-RY, MK, WS, AT and GC curves share the left Y scale. CDS Skew and CpG Profile
-use the right scale. Each track has its own **Prime**, **Flip Y**, island finder
-and visibility controls. Click any legend item to show or hide its curve or
-overlay.
+RY, MK, AT and GC curves share the left Y scale. CDS Skew and CpG Profile use
+the right scale. When no visible CDS Skew track is present, WS Disparity moves
+to the right scale when possible and is labelled **GC profile** there while
+primed; adding CDS Skew returns it to the left scale.
+Each track has its own **Prime**, **Flip Y**, island finder and visibility
+controls. Click any legend item to show or hide its curve or overlay.
 
 Each visible track marks its displayed maximum and minimum with coloured points.
 **Rotate to min** and **Rotate to max** move the selected extreme to the start of

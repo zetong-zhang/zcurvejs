@@ -78,10 +78,65 @@ function loadVShapes(dir) {
   }
 }
 
+function normalizeReplicon(value) {
+  return String(value || '').trim().replace(/\.\d+$/, '').toUpperCase();
+}
+
+function loadRepliconAliases(dir) {
+  const file = path.join(dir, 'replicon-aliases.json.gz');
+  if (!fs.existsSync(file)) {
+    return { byAlias: new Map(), keys: [] };
+  }
+  try {
+    const parsed = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+    const records = parsed && parsed.records && typeof parsed.records === 'object'
+      ? parsed.records
+      : {};
+    const byAlias = new Map();
+    for (const [replicon, accessions] of Object.entries(records)) {
+      const alias = normalizeReplicon(replicon);
+      if (!alias) continue;
+      const values = (Array.isArray(accessions) ? accessions : [accessions])
+        .map((accession) => String(accession || '').trim())
+        .filter(Boolean);
+      if (!values.length) continue;
+      const existing = byAlias.get(alias) || new Set();
+      for (const accession of values) existing.add(accession);
+      byAlias.set(alias, existing);
+    }
+    return { byAlias, keys: [...byAlias.keys()].sort() };
+  } catch {
+    // Search remains usable if the optional alias index is absent or damaged.
+    return { byAlias: new Map(), keys: [] };
+  }
+}
+
+function lowerBound(values, target) {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle] < target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function assembliesForReplicon(index, query) {
+  const prefix = normalizeReplicon(query);
+  if (!prefix) return new Set();
+  const matches = new Set();
+  for (let i = lowerBound(index.keys, prefix); i < index.keys.length; i++) {
+    if (!index.keys[i].startsWith(prefix)) break;
+    for (const accession of index.byAlias.get(index.keys[i])) matches.add(accession);
+  }
+  return matches;
+}
+
 function load(dir = root()) {
   if (cache && cache.dir === dir) return cache;
   if (!configured(dir)) {
-    cache = { dir, records: [], meta: null, byAccession: new Map() };
+    cache = { dir, records: [], meta: null, byAccession: new Map(), repliconAliases: { byAlias: new Map(), keys: [] } };
     return cache;
   }
   const records = JSON.parse(zlib.gunzipSync(fs.readFileSync(indexPath(dir))).toString('utf8'));
@@ -128,7 +183,8 @@ function load(dir = root()) {
   const meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : null;
   const byAccession = new Map(records.map((record) => [record.accession, record]));
   records.sort((a, b) => a.species.localeCompare(b.species) || a.accession.localeCompare(b.accession));
-  cache = { dir, records, meta, byAccession, lineageText };
+  const repliconAliases = loadRepliconAliases(dir);
+  cache = { dir, records, meta, byAccession, lineageText, repliconAliases };
   return cache;
 }
 
@@ -220,7 +276,7 @@ function search(query = {}) {
     throw error;
   }
 
-  const { records, lineageText } = load(dir);
+  const { records, lineageText, repliconAliases } = load(dir);
   const text = String(query.q || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const kingdoms = asArray(query.kingdom);
   const groups = asArray(query.group);
@@ -243,12 +299,16 @@ function search(query = {}) {
 
   let rows = records;
   if (text) {
+    const repliconMatches = /^(?:NC|NZ|NT|NW|NG)_/i.test(text)
+      ? assembliesForReplicon(repliconAliases, text)
+      : null;
     rows = rows.filter(
       (record) =>
         record.accession.toLowerCase().startsWith(text) ||
         record.organism.toLowerCase().includes(text) ||
         record.species.toLowerCase().includes(text) ||
-        (lineageText.get(record.accession) || '').includes(text)
+        (lineageText.get(record.accession) || '').includes(text) ||
+        Boolean(repliconMatches && repliconMatches.has(record.accession))
     );
   }
   if (kingdoms) rows = rows.filter((record) => kingdoms.includes(record.kingdom.toLowerCase()));

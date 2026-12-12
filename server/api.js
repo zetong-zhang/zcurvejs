@@ -1406,20 +1406,25 @@ function createApi(store) {
           const query = Object.fromEntries(parsed.searchParams);
           const format = (query.format || '').toLowerCase();
           delete query.format;
-          // a CSV asks for the whole result set, not for one page
           if (format === 'csv') {
-            query.page = '1';
-            query.pageSize = '50000';
-            query.pageSizeLimit = '50000';
-          }
-          let result;
-          try {
-            result = database.search(query);
-          } catch (error) {
-            throw new HttpError(error.status || 500, error.message);
-          }
-          if (format === 'csv') {
-            const text = exporter.csvText(result.items);
+            const items = [];
+            let page = 1;
+            let result;
+            try {
+              do {
+                result = database.search({
+                  ...query,
+                  page: String(page),
+                  pageSize: '50000',
+                  pageSizeLimit: '50000'
+                });
+                for (const item of result.items) items.push(item);
+                page++;
+              } while (items.length < result.total && result.items.length);
+            } catch (error) {
+              throw new HttpError(error.status || 500, error.message);
+            }
+            const text = exporter.csvText(items);
             res.writeHead(200, {
               'content-type': 'text/csv; charset=utf-8',
               'content-disposition': 'attachment; filename="zcurvedb-list.csv"',
@@ -1428,6 +1433,12 @@ function createApi(store) {
             });
             res.end(text);
             return;
+          }
+          let result;
+          try {
+            result = database.search(query);
+          } catch (error) {
+            throw new HttpError(error.status || 500, error.message);
           }
           json(res, 200, result);
           return;

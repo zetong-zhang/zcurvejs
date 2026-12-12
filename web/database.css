@@ -226,15 +226,7 @@
   background-image: url('img/database/archaea.png');
 }
 
-.db-card.fungi {
-  background-image: url('img/database/fungi.png');
-}
-
-.db-card.animals {
-  background-image: url('img/database/animals.png');
-}
-
-.db-card.plants {
+.db-card.eukaryota {
   background-image: url('img/database/plants.png');
 }
 
@@ -261,20 +253,33 @@
 }
 
 .db-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, auto);
   align-items: center;
   gap: 10px;
   margin: 18px 0 14px;
 }
 
 .db-bar input[type='search'] {
-  flex: 1 1 260px;
-  min-width: 180px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
+}
+
+.db-bar-rest {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: end;
 }
 
 .db-bar select,
@@ -597,6 +602,31 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
+}
+
+.db-bar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: 0;
+}
+
+.db-bar-actions .db-count {
+  margin-left: 0;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .db-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .db-bar-rest {
+    justify-self: stretch;
+  }
 }
 
 .db-table-wrap {

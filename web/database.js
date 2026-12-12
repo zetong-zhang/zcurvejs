@@ -12,29 +12,46 @@
 (function () {
   const PAGE_SIZE = 20;
   const PAGE_SIZES = [20, 50, 100];
-  // `group` is the card a genome belongs to: the kingdom for prokaryotes and
-  // viruses, the NCBI lineage for the eukaryotes
+  // `group` is the card a genome belongs to. NCBI splits the eukaryotes into
+  // several lineage groups, while the database presents them as one section.
+  const EUKARYOTE_GROUPS = new Set(['animals', 'plants', 'fungi']);
+  const EUKARYOTA = {
+    id: 'eukaryota',
+    label: 'Eukaryota'
+  };
   const CELLULAR_GROUPS = [
-    { id: 'bacteria', label: 'Bacteria', note: '' },
-    { id: 'archaea', label: 'Archaea', note: '' },
-    { id: 'fungi', label: 'Fungi', note: 'Yeasts and Moulds' },
-    { id: 'animals', label: 'Animals', note: 'Metazoa' },
-    { id: 'plants', label: 'Plants', note: 'Viridiplantae' }
+    { id: 'bacteria', label: 'Bacteria' },
+    { id: 'archaea', label: 'Archaea' },
+    EUKARYOTA
   ];
   const VIRUS_GROUPS = [
-    {
-      id: 'viruses',
-      label: 'Viruses',
-      note: 'dsDNA, ssDNA, dsRNA and ssRNA viruses'
-    }
+    { id: 'viruses', label: 'Viruses' }
   ];
   const COMPLETE_GROUPS = CELLULAR_GROUPS.concat(VIRUS_GROUPS);
   const ELEMENT_GROUPS = [
-    { id: 'plasmids', label: 'Plasmids', note: '' },
-    { id: 'mitochondria', label: 'Mitochondria', note: 'Organelles' },
-    { id: 'chloroplasts', label: 'Chloroplasts', note: 'Plastids' }
+    { id: 'plasmids', label: 'Plasmids' },
+    { id: 'mitochondria', label: 'Mitochondria' },
+    { id: 'chloroplasts', label: 'Chloroplasts' }
   ];
   const GROUPS = COMPLETE_GROUPS.concat(ELEMENT_GROUPS);
+
+  function canonicalGroup(group) {
+    const value = String(group || '');
+    return EUKARYOTE_GROUPS.has(value) ? EUKARYOTA.id : value;
+  }
+
+  function groupLabel(group) {
+    const id = canonicalGroup(group);
+    const metadata = GROUPS.find((entry) => entry.id === id);
+    return metadata ? metadata.label : id;
+  }
+
+  function setGroupParam(params, group) {
+    const value = canonicalGroup(group);
+    if (!value) return;
+    if (value === EUKARYOTA.id) params.set('kingdom', EUKARYOTA.id);
+    else params.set('group', value);
+  }
   const FALLBACK_COMPONENTS = [
     { name: 'RY', label: 'RY Disparity' },
     { name: 'MK', label: 'MK Disparity' },
@@ -530,7 +547,7 @@
       const params = new URLSearchParams();
       const landing = state.landing;
       if (landing.query) params.set('q', landing.query);
-      if (state.group) params.set('group', state.group);
+      setGroupParam(params, state.kingdom);
       if (landing.level) params.set('level', landing.level);
       if (landing.typeStrain) params.set('typeStrain', 'true');
       if (landing.vShape) params.set('vShape', landing.vShape);
@@ -640,9 +657,14 @@
 
     $('db-list-csv').addEventListener('click', () => {
       const link = document.createElement('a');
-      link.href = 'api/database/search' + currentQuery() + '&format=csv';
+      const query = currentQuery();
+      link.href =
+        'api/database/search' + (query ? query + '&' : '?') + 'format=csv';
       link.download = 'zcurvedb-list.csv';
+      link.hidden = true;
+      document.body.append(link);
       link.click();
+      link.remove();
     });
 
     wireChart(0);
@@ -806,12 +828,11 @@
       ? 'Last updated: ' + status.built.slice(0, 10)
       : 'Last updated: —';
 
-    const counts = status.byGroup || status.byKingdom || {};
+    const counts = Object.assign({}, status.byGroup || {}, status.byKingdom || {});
     const card = (group) =>
       '<button class="db-card ' + group.id + '" data-group="' + group.id + '">' +
       '<strong>' + group.label + '</strong>' +
-      '<em>' + numberFormat.format(counts[group.id] || 0) + ' entries' +
-        (group.note ? ' · ' + group.note : '') + '</em>' +
+      '<em>' + numberFormat.format(counts[group.id] || 0) + ' entries</em>' +
       '</button>';
 
     $('db-cards').innerHTML = CELLULAR_GROUPS.map(card).join('');
@@ -844,7 +865,14 @@
       return;
     }
 
-    const kingdom = parts[1];
+    const requestedKingdom = parts[1];
+    const kingdom = canonicalGroup(requestedKingdom);
+    if (kingdom !== requestedKingdom) {
+      location.hash =
+        '#database/' + kingdom +
+        (parts.length > 2 ? '/' + parts.slice(2).join('/') : '');
+      return;
+    }
     const metadata = GROUPS.find((entry) => entry.id === kingdom);
     if (!metadata) {
       location.hash = '#database';
@@ -893,9 +921,9 @@
     const request = ++state.request;
     const params = new URLSearchParams({
       page: String(state.page),
-      pageSize: String(state.pageSize),
-      group: state.kingdom
+      pageSize: String(state.pageSize)
     });
+    setGroupParam(params, state.kingdom);
     if (state.query) params.set('q', state.query);
     if (state.level) params.set('level', state.level);
     if (state.typeStrain) params.set('typeStrain', '1');
@@ -1159,7 +1187,7 @@
       pageSize: String(state.pageSize)
     });
     if (landing.query) params.set('q', landing.query);
-    if (landing.group) params.set('group', landing.group);
+    setGroupParam(params, landing.group);
     if (landing.level) params.set('level', landing.level);
     if (landing.typeStrain) params.set('typeStrain', '1');
     if (landing.vShape) params.set('vShape', landing.vShape);
@@ -1195,10 +1223,10 @@
     const rows = result.items
       .map(
         (item) =>
-          '<tr data-accession="' + item.accession + '" data-group="' + (item.group || item.kingdom) + '">' +
+          '<tr data-accession="' + item.accession + '" data-group="' + canonicalGroup(item.group || item.kingdom) + '">' +
           '<td title="' + escape(item.organism) + '">' + escape(item.organism) + '</td>' +
-          '<td title="' + escape(item.group || item.kingdom) + '">' +
-            escape(item.group || item.kingdom) + '</td>' +
+          '<td title="' + escape(groupLabel(item.group || item.kingdom)) + '">' +
+            escape(groupLabel(item.group || item.kingdom)) + '</td>' +
           '<td>' + formatLevel(item.level) + '</td>' +
           '<td class="num" title="Stored sequence units">' + formatSequences(item) + '</td>' +
           '<td class="num">' + formatSize(item.length) + '</td>' +

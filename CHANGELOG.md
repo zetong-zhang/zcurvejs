@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/). While the
 version is below 1.0 the public API may change between minor releases.
 
+## [0.0.5] - 2026-12-12
+
+### Added and changed
+
+* **Database records are searchable by NCBI accession.** A generated alias index
+  resolves NC and NZ accession forms without scanning the full record catalogue,
+  and the maintainer can rebuild it through `npm run index:replicons`.
+
+* **The database interface is faster and easier to navigate.** Plot rendering
+  work is reduced for large records, complete CSV downloads respect active
+  filters across all pages, search controls are aligned consistently, and the
+  eukaryotic cards are consolidated into one section.
+
+* **The Plotter opens with a representative chromosome.** The bundled example is
+  `GCF_000410535.2`, rotated to base 250,000 with WS Disparity flipped on its
+  secondary axis. When CDS Skew is unavailable, WS Disparity uses that axis and
+  is labelled as the GC profile.
+
+* **Documentation and deployment output reflect the current application.** The
+  guides, examples and generated static assets now describe the updated search,
+  plotting and download behaviour.
+
 ## [0.0.4] - 2026-12-09
 
 ### Added and changed

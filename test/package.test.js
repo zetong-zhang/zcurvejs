@@ -4,7 +4,6 @@
 // and that the package release and database core keep distinct versions.
 
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it } = require('node:test');
@@ -120,7 +119,7 @@ describe('the version', () => {
     );
     const match = header.match(/ZCURVE_VERSION_STRING\s+"([^"]+)"/);
     assert.ok(match, 'ZCURVE_VERSION_STRING in version.hpp');
-    assert.equal(manifest.version, '0.0.4');
+    assert.equal(manifest.version, '0.0.5');
     assert.equal(match[1], '3.0.0');
     assert.equal(zcurvejs.version, '3.0.0');
   });
@@ -194,8 +193,7 @@ describe('the layout', () => {
       'web/slider.js',
       'web/logo.svg',
       'web/favicon.ico',
-      'web/examples/escherichia-coli-k12-mg1655.gb',
-      'web/examples/haloferax-volcanii-ds2.fa'
+      'web/examples/GCF_000410535.2.gb'
     ]) {
       assert.ok(fs.existsSync(path.join(ROOT, file)), file);
     }
@@ -377,18 +375,6 @@ describe('the layout', () => {
     assert.match(islands, /primed WS disparity/, 'the island example uses primed WS disparity');
     assert.doesNotMatch(islands, /RY disparity/, 'the island example is no longer RY');
 
-    const haloferax = fs.readFileSync(
-      path.join(ROOT, 'web', 'examples', 'haloferax-volcanii-ds2.fa'),
-      'utf8'
-    );
-    const lines = haloferax.split(/\r?\n/);
-    const sequence = lines.filter((line) => line && !line.startsWith('>')).join('').toUpperCase();
-    assert.match(lines[0], /^>NC_013967\.1 Haloferax volcanii DS2/);
-    assert.equal(sequence.length, 2847757);
-    assert.equal(
-      crypto.createHash('sha256').update(sequence).digest('hex'),
-      '84e8c81d9bde972954b8af36dcebcd3a51e9ba08ec1eee4845a5899ed0335fa1'
-    );
   });
 
   it('uses full database labels and a Yes/No V-shape field', () => {
@@ -481,12 +467,58 @@ describe('the layout', () => {
       databaseCss,
       /#db-islands,\s*#db-cpg-islands \{\s*padding: 12px 14px;\s*\}/s
     );
+    assert.match(
+      source,
+      /const EUKARYOTE_GROUPS = new Set\(\['animals', 'plants', 'fungi'\]\)/
+    );
+    assert.match(source, /id: 'eukaryota',\s*label: 'Eukaryota'/s);
+    assert.match(source, /function setGroupParam\(params, group\)/);
+    assert.match(
+      source,
+      /query \? query \+ '&' : '\?'\) \+ 'format=csv'/
+    );
+    assert.doesNotMatch(source, /group\.note/);
+    assert.match(
+      databaseCss,
+      /\.db-card\.eukaryota \{\s*background-image: url\('img\/database\/plants\.png'\);\s*\}/s
+    );
+    assert.doesNotMatch(databaseCss, /\.db-card\.(fungi|animals|plants) \{/);
+    assert.match(html, /class="db-bar-actions"/);
+    assert.equal((html.match(/class="db-bar-rest"/g) || []).length, 2);
+    assert.match(
+      databaseCss,
+      /\.db-bar-actions \{[^}]*margin-left: 0;/s
+    );
+    assert.match(
+      databaseCss,
+      /\.db-bar-rest \{[^}]*justify-content: flex-end;[^}]*justify-self: end;/s
+    );
+    assert.match(html, /id="plot-hover-line"/);
+    assert.match(html, /id="plot-selection"/);
+    assert.match(css, /\.plot-hover-line,[\s\S]*\.plot-selection \{/);
+    assert.match(plotter, /Math\.min\(2, Math\.max\(1, window\.devicePixelRatio \|\| 1\)\)/);
+    assert.match(plotter, /function showPlotHover\(index\)/);
+    assert.match(plotter, /function showPlotSelection\(from, to\)/);
+    const plot3d = fs.readFileSync(path.join(ROOT, 'web', 'plot3d.js'), 'utf8');
+    assert.match(plot3d, /hoverFrame = requestAnimationFrame/);
     assert.match(plotter, /hasVShape \? 'Yes' : 'No'/);
     assert.match(plotter, /ZCurveCdsSkew\.classify/);
     assert.match(plotter, /function cdsSkewAvailability\(meta\)/);
     assert.match(plotter, /CDS Skew \(unavailable\)/);
     assert.match(plotter, /label: 'CpG Profile'/);
     assert.match(plotter, /defaultPrime: true/);
+    assert.match(plotter, /function hasVisibleCdsSkew\(\)/);
+    assert.match(plotter, /name === 'z' && !hasVisibleCdsSkew\(\)/);
+    assert.match(
+      plotter,
+      /track\.component === 2 && track\.prime\) return 'GC profile'/
+    );
+    assert.match(plotter, /independentTracks\.map\(independentAxisLabel\)/);
+    assert.match(
+      plotter,
+      /find\(\(track\) => track\.component === 2\);\s*if \(wsTrack\) setTrackFlip\(wsTrack, true\)/s
+    );
+    assert.match(plotter, /rotateToOffset\(249999,/);
     assert.match(plotter, /function plotRightPad\(\)/);
     assert.match(plotter, /const yOfIndependent =/);
     assert.match(plotter, /independentLabels\.join/);

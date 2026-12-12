@@ -419,6 +419,8 @@
 
         <div class="plot-container plot-tall">
           <canvas id="plot"></canvas>
+          <div class="plot-hover-line" id="plot-hover-line" hidden></div>
+          <div class="plot-selection" id="plot-selection" hidden></div>
           <div class="plot-empty" id="plot-empty">Load a sequence to draw the curves</div>
           <div class="plot-tooltip" id="tooltip" hidden></div>
         </div>
@@ -706,32 +708,36 @@
           </div>
 
           <div class="db-bar" id="db-landing-bar">
-            <input type="search" id="db-landing-query" placeholder="Search all records: organism, lineage or accession" />
-            <select id="db-landing-group">
-              <option value="">All groups</option>
-            </select>
-            <select id="db-landing-level">
-              <option value="">Any level</option>
-              <option value="complete">Complete</option>
-              <option value="chromosome">Chromosome</option>
-              <option value="scaffold">Scaffold</option>
-            </select>
-            <label class="db-check">
-              <input type="checkbox" id="db-landing-type" /> Type strains only
-            </label>
-            <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
-              <legend>V-shape</legend>
-              <label><input type="radio" name="db-landing-vshape" value="" checked /> Any</label>
-              <label><input type="radio" name="db-landing-vshape" value="yes" /> Yes</label>
-              <label><input type="radio" name="db-landing-vshape" value="no" /> No</label>
-            </fieldset>
-            <label class="db-size">
-              Size
-              <input type="number" id="db-landing-min" min="0" step="0.1" placeholder="Min" /> –
-              <input type="number" id="db-landing-max" min="0" step="0.1" placeholder="Max" /> Mb
-            </label>
-            <button class="button button-ghost" id="db-list-csv">Download list</button>
-            <span class="db-count" id="db-landing-count"></span>
+            <input type="search" id="db-landing-query" placeholder="Search all records: organism, lineage, GCF/GCA or NC accession" />
+            <div class="db-bar-rest">
+              <select id="db-landing-group">
+                <option value="">All groups</option>
+              </select>
+              <select id="db-landing-level">
+                <option value="">Any level</option>
+                <option value="complete">Complete</option>
+                <option value="chromosome">Chromosome</option>
+                <option value="scaffold">Scaffold</option>
+              </select>
+              <label class="db-check">
+                <input type="checkbox" id="db-landing-type" /> Type strains only
+              </label>
+              <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
+                <legend>V-shape</legend>
+                <label><input type="radio" name="db-landing-vshape" value="" checked /> Any</label>
+                <label><input type="radio" name="db-landing-vshape" value="yes" /> Yes</label>
+                <label><input type="radio" name="db-landing-vshape" value="no" /> No</label>
+              </fieldset>
+              <label class="db-size">
+                Size
+                <input type="number" id="db-landing-min" min="0" step="0.1" placeholder="Min" /> –
+                <input type="number" id="db-landing-max" min="0" step="0.1" placeholder="Max" /> Mb
+              </label>
+              <div class="db-bar-actions">
+                <span class="db-count" id="db-landing-count"></span>
+                <button class="button button-ghost" id="db-list-csv">Download list</button>
+              </div>
+            </div>
           </div>
 
           <div id="db-genome-catalog">
@@ -811,23 +817,25 @@
           <button class="db-back" id="db-list-back">‹ All kingdoms</button>
           <h2 class="panel-title" id="db-list-title">Records</h2>
           <div class="db-bar">
-            <input type="search" id="database-query" placeholder="Organism, lineage or accession" />
-            <select id="database-level">
-              <option value="">Any level</option>
-              <option value="complete">Complete</option>
-              <option value="chromosome">Chromosome</option>
-              <option value="scaffold">Scaffold</option>
-            </select>
-            <label class="db-check">
-              <input type="checkbox" id="database-type" /> Type strains only
-            </label>
-            <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
-              <legend>V-shape</legend>
-              <label><input type="radio" name="database-vshape" value="" checked /> Any</label>
-              <label><input type="radio" name="database-vshape" value="yes" /> Yes</label>
-              <label><input type="radio" name="database-vshape" value="no" /> No</label>
-            </fieldset>
-            <span class="db-count" id="database-count">—</span>
+            <input type="search" id="database-query" placeholder="Organism, lineage, GCF/GCA or NC accession" />
+            <div class="db-bar-rest">
+              <select id="database-level">
+                <option value="">Any level</option>
+                <option value="complete">Complete</option>
+                <option value="chromosome">Chromosome</option>
+                <option value="scaffold">Scaffold</option>
+              </select>
+              <label class="db-check">
+                <input type="checkbox" id="database-type" /> Type strains only
+              </label>
+              <fieldset class="db-vshape-filter" aria-label="Filter records by V-shape">
+                <legend>V-shape</legend>
+                <label><input type="radio" name="database-vshape" value="" checked /> Any</label>
+                <label><input type="radio" name="database-vshape" value="yes" /> Yes</label>
+                <label><input type="radio" name="database-vshape" value="no" /> No</label>
+              </fieldset>
+              <span class="db-count" id="database-count">—</span>
+            </div>
           </div>
           <div class="db-table-wrap">
             <table class="db-table">

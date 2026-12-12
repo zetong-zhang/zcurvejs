@@ -117,6 +117,17 @@ before(() => {
       }
     }))
   );
+  fs.writeFileSync(
+    path.join(root, 'replicon-aliases.json.gz'),
+    zlib.gzipSync(JSON.stringify({
+      version: 1,
+      records: {
+        NC_000913: ['GCF_000005845.2'],
+        NC_003272: ['GCF_000196515.1'],
+        NC_003273: ['GCF_000196515.1']
+      }
+    }))
+  );
   process.env.ZCURVE_DB = root;
   database = require('../server/database');
   database.reset();
@@ -189,6 +200,18 @@ describe('database search', () => {
     const result = database.search({ q: 'gcf_000919' });
     assert.equal(result.total, 1);
     assert.equal(result.items[0].kingdom, 'viruses');
+  });
+
+  it('matches versioned and unversioned replicon accessions', () => {
+    for (const query of ['NC_000913', 'NC_000913.3', 'nc_000913']) {
+      const result = database.search({ q: query });
+      assert.equal(result.total, 1);
+      assert.equal(result.items[0].accession, 'GCF_000005845.2');
+    }
+
+    const shared = database.search({ q: 'NC_00327' });
+    assert.equal(shared.total, 1);
+    assert.equal(shared.items[0].accession, 'GCF_000196515.1');
   });
 
   it('filters by kingdom, level and grade', () => {
