@@ -1,7 +1,11 @@
 /* --------------------------------------------------------------- database */
 
-/* The landing page follows the ZcurveHub database layout: a dark header box,
-   three statistic panels, then one card per kingdom. */
+/* Keep the database a little narrower than the analysis tools so its summaries
+   and wide record tables retain comfortable margins on large displays. */
+
+#view-database {
+  max-width: 1440px;
+}
 
 .db-hero {
   position: relative;
@@ -637,10 +641,10 @@
 
 .db-table {
   width: 100%;
-  min-width: 1320px;
+  min-width: 1080px;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
   background: #ffffff;
 }
 
@@ -671,7 +675,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 11px 14px;
+  padding: 10px;
   background: linear-gradient(180deg, #f8f9fa, #f1f3f5);
   border-bottom: 1px solid var(--border-soft);
   color: #1e293b;
@@ -681,7 +685,7 @@
 }
 
 .db-table td {
-  padding: 10px 14px;
+  padding: 9px 10px;
   overflow: hidden;
   border-bottom: 1px solid #f1f3f5;
   color: #334155;
@@ -705,7 +709,7 @@
 
 .db-table .mono {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   color: #64748b;
 }
 

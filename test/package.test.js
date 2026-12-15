@@ -119,7 +119,7 @@ describe('the version', () => {
     );
     const match = header.match(/ZCURVE_VERSION_STRING\s+"([^"]+)"/);
     assert.ok(match, 'ZCURVE_VERSION_STRING in version.hpp');
-    assert.equal(manifest.version, '0.0.5');
+    assert.equal(manifest.version, '0.0.6');
     assert.equal(match[1], '3.0.0');
     assert.equal(zcurvejs.version, '3.0.0');
   });

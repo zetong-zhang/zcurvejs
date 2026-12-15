@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/). While the
 version is below 1.0 the public API may change between minor releases.
 
+## [0.0.6] - 2026-12-15
+
+### Changed
+
+* **All pages use the ZCURVEDB graph-paper background.** The visual language of
+  the home page now extends across the Plotter, Encoder, Database and
+  Documentation views while preserving the white content panels used by the
+  analysis tools.
+
+* **The database layout is better balanced at desktop widths.** The Database
+  view is capped at 1440 pixels and its record tables use tighter font sizes,
+  padding and minimum widths, keeping both the landing page and record lists
+  readable without unnecessary horizontal scrolling.
+
+* **The Eukaryota card has a new cover image.** The new image was centre-cropped
+  horizontally to preserve its full height and compressed to match the existing
+  database card assets.
+
 ## [0.0.5] - 2026-12-12
 
 ### Added and changed
